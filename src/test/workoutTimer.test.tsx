@@ -3,6 +3,21 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { useWorkoutTimer } from "@/hooks/useWorkoutTimer";
 afterEach(() => vi.useRealTimers());
 describe("FitFlow timestamp timers", () => {
+  it("keeps completion highlighted after the first play, including pauses, until reset", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(useWorkoutTimer);
+    expect(result.current.hasStarted).toBe(false);
+    act(() => result.current.play());
+    expect(result.current.hasStarted).toBe(true);
+    act(() => result.current.pause());
+    expect(result.current.hasStarted).toBe(true);
+    act(() => result.current.play());
+    act(() => vi.advanceTimersByTime(5000));
+    act(() => result.current.pause());
+    expect(result.current.hasStarted).toBe(true);
+    act(() => result.current.reset());
+    expect(result.current.hasStarted).toBe(false);
+  });
   it("starts with five seconds of Get Ready then counts only active duration", () => {
     vi.useFakeTimers();
     const { result } = renderHook(useWorkoutTimer);

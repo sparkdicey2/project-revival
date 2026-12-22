@@ -1,5 +1,8 @@
 # FitFlow migration
 
+- [x] Restore homepage fullscreen/profile clicks and verify them on phone and desktop.
+- [x] Show Done/Next inside the completion button and highlight it after first Play without moving controls.
+
 - [x] Make workout animations fill the preview while keeping the full person visible.
 - [x] Verify supplied T-Bar selection poster and workout animation, keeping the existing workout name as requested.
 

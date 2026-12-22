@@ -17,7 +17,6 @@ import {
   Play,
   Pause,
   SkipBack,
-  SkipForward,
   Lightbulb,
   Plus,
   Minus,
@@ -749,7 +748,7 @@ export function Home() {
               </button>
             </div>
           </article>
-          <div className="playback">
+          <div className={`playback ${timer.hasStarted ? "set-started" : ""}`}>
             <button
               disabled={index === 0}
               onClick={() => {
@@ -782,6 +781,7 @@ export function Home() {
               )}
             </button>
             <button
+              className="completion-control"
               disabled={!current}
               onClick={() => {
                 timer.pause();
@@ -795,9 +795,9 @@ export function Home() {
               }}
             >
               <span>
-                <SkipForward size={23} fill="currentColor" />
+                <strong>{index === queue.length - 1 ? "Finish" : "Done"}</strong>
+                <small>Next</small>
               </span>
-              <small>{index === queue.length - 1 ? "Finish" : "Next"}</small>
             </button>
           </div>
           <div className="pro-tip">

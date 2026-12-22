@@ -773,6 +773,7 @@ svg {
   z-index: 1;
 }
 .greeting > img {
+  pointer-events: none;
   position: absolute;
   right: -30px;
   bottom: -15px;
@@ -1045,6 +1046,7 @@ svg {
   align-items: center;
   gap: 15px;
   margin: 18px 10px 20px;
+  min-height: 68px;
 }
 .playback > button:not(.play-control) {
   background: transparent;
@@ -1077,10 +1079,49 @@ svg {
   background: var(--primary);
   color: var(--primary-foreground);
   box-shadow: 0 5px 17px color-mix(in oklch, var(--primary) 22%, transparent);
-  transition: transform 0.2s;
+  transition: transform 0.2s, width 0.2s, height 0.2s, background-color 0.2s;
 }
 .play-control:active {
   transform: scale(0.95);
+}
+.playback > .completion-control > span {
+  height: 58px;
+  gap: 2px;
+  align-content: center;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.completion-control strong {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.playback .completion-control small {
+  margin-top: 0;
+  color: var(--muted-foreground);
+}
+.playback.set-started > .play-control {
+  width: 48px;
+  height: 48px;
+  background: var(--secondary);
+  color: var(--foreground);
+  box-shadow: none;
+}
+.set-started .play-control svg {
+  width: 22px;
+  height: 22px;
+}
+.playback.set-started > .completion-control > span {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 5px 17px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.set-started .completion-control small {
+  color: color-mix(in oklch, var(--primary-foreground) 72%, var(--primary));
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-control,
+  .playback > .completion-control > span {
+    transition: none;
+  }
 }
 .pro-tip {
   display: flex;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 export function useWorkoutTimer() {
   const [running, setRunning] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [ready, setReady] = useState<number | null>(null);
   const phase = useRef<"idle" | "ready" | "active">("idle");
@@ -36,6 +37,7 @@ export function useWorkoutTimer() {
   };
   const play = () => {
     if (running) return;
+    setHasStarted(true);
     if (phase.current === "idle") {
       phase.current = "ready";
       readyRemaining.current = 5000;
@@ -45,6 +47,7 @@ export function useWorkoutTimer() {
     setRunning(true);
   };
   const reset = () => {
+    setHasStarted(false);
     phase.current = "idle";
     saved.current = 0;
     readyRemaining.current = 5000;
@@ -52,5 +55,5 @@ export function useWorkoutTimer() {
     setReady(null);
     setRunning(false);
   };
-  return { running, seconds, ready, pause, play, reset };
+  return { running, seconds, ready, hasStarted, pause, play, reset };
 }
