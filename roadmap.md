@@ -1,5 +1,7 @@
 # FitFlow migration
 
+- [x] Align playback controls, refine centered labels and gray subtext, and verify initial Next changes after Play.
+
 - [x] Restore homepage fullscreen/profile clicks and verify them on phone and desktop.
 - [x] Show Done/Next inside the completion button and highlight it after first Play without moving controls.
 

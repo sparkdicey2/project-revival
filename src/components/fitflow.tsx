@@ -17,6 +17,7 @@ import {
   Play,
   Pause,
   SkipBack,
+  SkipForward,
   Lightbulb,
   Plus,
   Minus,
@@ -557,6 +558,7 @@ export function Home() {
   const current = queue[index];
   const exercise = getExercise(current?.exerciseId ?? "pushup");
   const completed = queue.filter((s) => s.completedReps !== null).length;
+  const playbackStarted = timer.hasStarted || completed > 0;
   const duration = queue.reduce((sum, s) => sum + s.seconds, 0) + timer.seconds;
   const kcal =
     queue.reduce(
@@ -748,7 +750,7 @@ export function Home() {
               </button>
             </div>
           </article>
-          <div className={`playback ${timer.hasStarted ? "set-started" : ""}`}>
+          <div className={`playback ${playbackStarted ? "set-started" : ""}`}>
             <button
               disabled={index === 0}
               onClick={() => {
@@ -759,8 +761,8 @@ export function Home() {
             >
               <span>
                 <SkipBack size={23} fill="currentColor" />
+                <small>Previous</small>
               </span>
-              <small>Previous</small>
             </button>
             <button
               className="play-control"
@@ -795,8 +797,17 @@ export function Home() {
               }}
             >
               <span>
-                <strong>{index === queue.length - 1 ? "Finish" : "Done"}</strong>
-                <small>Next</small>
+                {playbackStarted ? (
+                  <>
+                    <strong>{index === queue.length - 1 ? "Finish" : "Done"}</strong>
+                    <small>Next</small>
+                  </>
+                ) : (
+                  <>
+                    <SkipForward size={23} fill="currentColor" />
+                    <small>Next</small>
+                  </>
+                )}
               </span>
             </button>
           </div>
