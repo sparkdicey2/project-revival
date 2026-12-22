@@ -1,0 +1,103 @@
+{
+  "source": "code-archive",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "TanStack Start React TypeScript; eight routes",
+      "outcome": "migrate",
+      "status": "inspected",
+      "next_action": "Preserve source UI and workout behavior"
+    },
+    {
+      "capability": "schema",
+      "source": "profiles and workout_sessions with owner policies",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Create in Lovable Cloud"
+    },
+    {
+      "capability": "records",
+      "source": "No record exports bundled",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request application table exports after preview"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Email/password accounts; no user export",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request original IDs and verified email export; implement secure linking after export inspection"
+    },
+    {
+      "capability": "authorization",
+      "source": "Owner-only profiles and workouts",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Recreate and verify row access boundaries"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Source CDN pointers and two bundled app icons",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Check pointers and migrate icons to assets"
+    },
+    {
+      "capability": "external providers",
+      "source": "No payments, email provider, AI or analytics call sites",
+      "outcome": "none detected",
+      "status": "inspected",
+      "next_action": "None"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "Eight UI routes; no custom API handlers",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Verify routes"
+    },
+    {
+      "capability": "callbacks",
+      "source": "Email confirmation redirect to origin",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Configure Cloud auth"
+    },
+    {
+      "capability": "webhooks",
+      "source": "None found",
+      "outcome": "none detected",
+      "status": "inspected",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "Unused cron helper only; no schedules found",
+      "outcome": "none detected",
+      "status": "inspected",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "Only replaced platform database/auth variables used",
+      "outcome": "replace",
+      "status": "pending",
+      "next_action": "Enable Lovable Cloud; do not request old credentials"
+    },
+    {
+      "capability": "cutover",
+      "source": "No published domain or external callers provided",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "Publish and update any existing site link after verification"
+    },
+    {
+      "capability": "verification",
+      "source": "Source workout, timer, media and routing tests",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Run tests and browser flows"
+    }
+  ]
+}

@@ -1,23 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Welcome } from "@/components/fitflow";
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "FitFlow — Train. Track. Thrive." },
+      {
+        name: "description",
+        content:
+          "A stronger you starts here. Create a personal workout, track every set, and build your momentum.",
+      },
+      { property: "og:title", content: "FitFlow — Train. Track. Thrive." },
+      {
+        property: "og:description",
+        content:
+          "A stronger you starts here. Create a personal workout, track every set, and build your momentum.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Welcome,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}

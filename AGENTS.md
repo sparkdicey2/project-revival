@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## FitFlow architecture
+- Keep the imported eight-screen TanStack Start web experience and shared workout engine; this preserves the source flow.
+- Store account-owned preferences and workout history in Lovable Cloud with owner-only access; imported user linking must be server-controlled and verified by email before ownership transfer.
+- Keep exercise media as Lovable asset pointers and retain the source’s static fallback for missing animations.

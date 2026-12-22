@@ -1,0 +1,17 @@
+CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text NOT NULL DEFAULT '', avatar_url text NOT NULL DEFAULT '', preferences jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.profiles TO authenticated; GRANT ALL ON public.profiles TO service_role;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY profiles_read ON public.profiles FOR SELECT TO authenticated USING (id=(select auth.uid()));
+CREATE POLICY profiles_insert ON public.profiles FOR INSERT TO authenticated WITH CHECK (id=(select auth.uid()));
+CREATE POLICY profiles_update ON public.profiles FOR UPDATE TO authenticated USING (id=(select auth.uid())) WITH CHECK (id=(select auth.uid()));
+CREATE POLICY profiles_delete ON public.profiles FOR DELETE TO authenticated USING (id=(select auth.uid()));
+CREATE FUNCTION public.create_fitflow_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN INSERT INTO public.profiles(id,display_name) VALUES (NEW.id,coalesce(NEW.raw_user_meta_data->>'display_name','')); RETURN NEW; END; $$;
+CREATE TRIGGER fitflow_profile_signup AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.create_fitflow_profile();
+CREATE TABLE public.workout_sessions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, completed_sets jsonb NOT NULL DEFAULT '[]'::jsonb, duration_seconds integer NOT NULL DEFAULT 0, kcal numeric NOT NULL DEFAULT 0, volume_kg numeric NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.workout_sessions TO authenticated; GRANT ALL ON public.workout_sessions TO service_role;
+ALTER TABLE public.workout_sessions ENABLE ROW LEVEL SECURITY;
+CREATE INDEX workout_sessions_owner_date ON public.workout_sessions(user_id,created_at DESC,id);
+CREATE POLICY sessions_read ON public.workout_sessions FOR SELECT TO authenticated USING (user_id=(select auth.uid()));
+CREATE POLICY sessions_insert ON public.workout_sessions FOR INSERT TO authenticated WITH CHECK (user_id=(select auth.uid()));
+CREATE POLICY sessions_update ON public.workout_sessions FOR UPDATE TO authenticated USING (user_id=(select auth.uid())) WITH CHECK (user_id=(select auth.uid()));
+CREATE POLICY sessions_delete ON public.workout_sessions FOR DELETE TO authenticated USING (user_id=(select auth.uid()));
