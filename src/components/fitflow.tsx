@@ -34,7 +34,7 @@ import {
   Weight,
 } from "lucide-react";
 import { useFitFlowStore } from "@/store/useFitFlowStore";
-import { getExercise, exercises, type Equipment } from "@/data/exercises";
+import { getExercise, exercises, availableExercises, workoutEnvironments, type Equipment } from "@/data/exercises";
 import {
   completeSet,
   formatTime,
@@ -108,7 +108,7 @@ export function Heading({
 }: {
   title: string;
   subtitle: string;
-  back: "/" | "/select" | "/home" | "/settings";
+  back: "/" | "/select" | "/home" | "/settings" | "/environment";
 }) {
   return (
     <header className="screen-heading">
@@ -142,7 +142,7 @@ export function Welcome() {
             className="primary welcome-start"
             onClick={() => {
               void fullscreen.enter();
-              void navigate({ to: "/select" });
+              void navigate({ to: "/environment" });
             }}
           >
             Start <ArrowRight size={20} />
@@ -152,22 +152,64 @@ export function Welcome() {
     </Page>
   );
 }
+export function WorkoutEnvironment() {
+  const { prefs, update, editing, editReturnTo } = useFitFlowStore();
+  const navigate = useNavigate();
+  return (
+    <Page>
+      <Heading title="Where do you train?" subtitle="Choose home, gym, or both. You can change this anytime." back={editing ? editReturnTo : "/"} />
+      <div className="environment-options">
+        {workoutEnvironments.map((option) => {
+          const Icon = option.id === "home" ? House : option.id === "gym" ? Dumbbell : Plus;
+          return (
+            <button key={option.id} className="primary environment-choice" onClick={() => {
+              update({ environment: option.id });
+              void navigate({ to: "/select" });
+            }}>
+              <Icon size={28} />
+              <span><strong>{option.label}</strong><small>{option.detail}</small></span>
+              <ArrowRight size={20} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="environment-note">Both includes every exercise in FitFlow. Your current choice: {workoutEnvironments.find((o) => o.id === (prefs.environment ?? "both"))?.label}.</p>
+    </Page>
+  );
+}
+function EnvironmentFilters() {
+  const { prefs, update } = useFitFlowStore();
+  return (
+    <div className="environment-filter">
+      <span className="section-label">WHERE YOU TRAIN</span>
+      <div className="segments" role="group" aria-label="Workout environment">
+        {workoutEnvironments.map((option) => (
+          <button key={option.id} aria-pressed={(prefs.environment ?? "both") === option.id} className={(prefs.environment ?? "both") === option.id ? "active" : ""} onClick={() => update({ environment: option.id })}>
+            {option.id === "home" ? "Home" : option.id === "gym" ? "Gym" : "Both"}
+          </button>
+        ))}
+      </div>
+      <p>Changing this removes selected exercises that don’t match.</p>
+    </div>
+  );
+}
 export function SelectWorkouts() {
-  const { prefs, update, editing } = useFitFlowStore();
+  const { prefs, update, editing, editReturnTo } = useFitFlowStore();
   const navigate = useNavigate();
   return (
     <Page>
       <Heading
         title="Select Your Workouts"
         subtitle="Choose the exercises you can do"
-        back={editing ? "/settings" : "/"}
+        back={editing ? editReturnTo : "/environment"}
       />
+      <EnvironmentFilters />
       <div className="selection-meta">
         <span>YOUR EXERCISES</span>
         <span>{prefs.selected.length} selected</span>
       </div>
       <div className="exercise-grid">
-        {exercises.map((e) => {
+        {availableExercises(prefs.environment).map((e) => {
           const selected = prefs.selected.includes(e.id);
           return (
             <button
@@ -219,7 +261,7 @@ const groups: Record<Equipment, string> = {
   bodyweight: "BODYWEIGHT EXERCISES",
 };
 export function Baselines() {
-  const { prefs, update, editing, setEditing, setQueue } = useFitFlowStore();
+  const { prefs, update, editing, setEditing, setQueue, editReturnTo, begin } = useFitFlowStore();
   const navigate = useNavigate();
   const setBaseline = (id: string, key: "reps" | "weight", value: number) =>
     update({
@@ -346,13 +388,14 @@ export function Baselines() {
           onClick={() => {
             if (editing) {
               setEditing(false);
-              setQueue([]);
+              if (editReturnTo === "/home") begin();
+              else setQueue([]);
               toast.success("Workout preferences updated");
-              void navigate({ to: "/settings" });
+              void navigate({ to: editReturnTo });
             } else void navigate({ to: "/save" });
           }}
         >
-          Save & Continue <ArrowRight size={19} />
+          {editing && editReturnTo === "/home" ? "Start new session" : "Save & Continue"} <ArrowRight size={19} />
         </button>
       </div>
     </Page>
@@ -663,6 +706,12 @@ export function Home() {
           >
             Start a new workout <RotateCcw size={18} />
           </button>
+          <Link to="/select" className="secondary-action" onClick={() => {
+            store.setEditing(true);
+            store.setEditReturnTo("/home");
+          }}>
+            <Plus size={18} /> Add more workouts
+          </Link>
           <Link to="/progress" className="text-link">
             View your progress
           </Link>
@@ -1055,7 +1104,7 @@ export function Progress() {
   );
 }
 export function Settings() {
-  const { prefs, update, user, setEditing, signOut, setQueue } = useFitFlowStore();
+  const { prefs, update, user, setEditing, setEditReturnTo, signOut, setQueue } = useFitFlowStore();
   const navigate = useNavigate();
   const full = useFullscreen();
   return (
@@ -1109,6 +1158,7 @@ export function Settings() {
             className="settings-row"
             onClick={() => {
               setEditing(true);
+              setEditReturnTo("/settings");
               void navigate({ to: "/select" });
             }}
           >
@@ -1119,6 +1169,15 @@ export function Settings() {
             </span>
             <ChevronRight size={18} />
           </button>
+          <div className="settings-divider" />
+          <Link className="settings-row" to="/environment" onClick={() => {
+            setEditing(true);
+            setEditReturnTo("/settings");
+          }}>
+            <House size={22} />
+            <span><strong>Where you train</strong><small>{workoutEnvironments.find((o) => o.id === (prefs.environment ?? "both"))?.label} · Home, gym or both</small></span>
+            <ChevronRight size={18} />
+          </Link>
           <div className="settings-divider" />
           <div className="strength-setting">
             <strong>Strength level</strong>

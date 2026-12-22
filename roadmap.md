@@ -1,5 +1,9 @@
 # FitFlow migration
 
+- [x] Add Home/Gym/Both selection after Welcome, persist preferences, and filter exercises.
+- [x] Add direct editing and fresh-session start from the completed-session card.
+- [x] Verify environment filters, fresh-session behavior, and phone/desktop presentation (46 tests; browser flow with isolated saved-data responses).
+
 - [x] Align playback controls, refine centered labels and gray subtext, and verify initial Next changes after Play.
 
 - [x] Restore homepage fullscreen/profile clicks and verify them on phone and desktop.

@@ -31,6 +31,12 @@ export const exerciseMedia: Record<string, { gifUrl: string | null; posterUrl: s
   landmine: { gifUrl: landmineMotion.url, posterUrl: landminePoster.url },
 };
 export type Equipment = "barbell" | "dumbbell" | "landmine" | "bodyweight";
+export type WorkoutEnvironment = "home" | "gym" | "both";
+export const workoutEnvironments = [
+  { id: "home", label: "Home workout", detail: "No equipment needed" },
+  { id: "gym", label: "Gym workout", detail: "Barbells, dumbbells & equipment" },
+  { id: "both", label: "Both", detail: "Home & gym — all exercises" },
+] as const;
 export interface Exercise {
   id: string;
   name: string;
@@ -136,3 +142,7 @@ export const exercises: Exercise[] = definitions.map((exercise) => {
   };
 });
 export const getExercise = (id: string) => exercises.find((e) => e.id === id) ?? exercises[0]!;
+export const availableExercises = (environment: WorkoutEnvironment = "both") =>
+  exercises.filter((e) => environment === "both" || (environment === "home" ? e.equipment === "bodyweight" : e.equipment !== "bodyweight"));
+export const eligibleExerciseIds = (ids: string[], environment: WorkoutEnvironment = "both") =>
+  ids.filter((id) => availableExercises(environment).some((e) => e.id === id));

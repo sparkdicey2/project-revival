@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useRef, type ReactNode 
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { exercises } from "@/data/exercises";
+import { exercises, eligibleExerciseIds, type WorkoutEnvironment } from "@/data/exercises";
 import {
   generateWorkout,
   type Baseline,
@@ -14,6 +14,7 @@ import { useWorkoutTimer } from "@/hooks/useWorkoutTimer";
 import { loadGuest, saveGuestPreferences, saveGuestHistory, clearGuestCredential } from "@/lib/guestStorage";
 export interface Preferences {
   selected: string[];
+  environment?: WorkoutEnvironment;
   level: Strength;
   baselines: Record<string, Baseline>;
   theme: "light" | "dark";
@@ -33,6 +34,7 @@ export interface History {
 }
 const defaults: Preferences = {
   selected: [],
+  environment: "both",
   level: "Intermediate",
   baselines: Object.fromEntries(exercises.map((e) => [e.id, { reps: e.reps, weight: e.weight }])),
   theme: "light",
@@ -52,6 +54,7 @@ function useStore() {
   const [queue, setQueue] = useState<WorkoutSet[]>([]);
   const [index, setIndex] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [editReturnTo, setEditReturnTo] = useState<"/settings" | "/home">("/settings");
   const [syncReady, setSyncReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -168,9 +171,12 @@ function useStore() {
     }
     return undefined;
   }, [prefs, hydrated, user, syncReady, history]);
-  const update = (patch: Partial<Preferences>) => setPrefs((p) => ({ ...p, ...patch }));
+  const update = (patch: Partial<Preferences>) => setPrefs((p) => {
+    const next = { ...p, ...patch };
+    return { ...next, selected: eligibleExerciseIds(next.selected, next.environment) };
+  });
   const begin = () => {
-    setQueue(generateWorkout(prefs.selected, prefs.level, prefs.baselines));
+    setQueue(generateWorkout(eligibleExerciseIds(prefs.selected, prefs.environment), prefs.level, prefs.baselines));
     setIndex(0);
     timer.reset();
   };
@@ -229,6 +235,8 @@ function useStore() {
     saveHistory,
     editing,
     setEditing,
+    editReturnTo,
+    setEditReturnTo,
     signOut,
   };
 }

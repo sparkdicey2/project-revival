@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BaselineRouteImport } from './routes/baseline'
+import { Route as EnvironmentRouteImport } from './routes/environment'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as SaveRouteImport } from './routes/save'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const BaselineRoute = BaselineRouteImport.update({
   id: '/baseline',
   path: '/baseline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnvironmentRoute = EnvironmentRouteImport.update({
+  id: '/environment',
+  path: '/environment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -62,6 +68,7 @@ const WorkoutsRoute = WorkoutsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/baseline': typeof BaselineRoute
+  '/environment': typeof EnvironmentRoute
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/baseline': typeof BaselineRoute
+  '/environment': typeof EnvironmentRoute
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/baseline': typeof BaselineRoute
+  '/environment': typeof EnvironmentRoute
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/baseline'
+    | '/environment'
     | '/home'
     | '/progress'
     | '/save'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/baseline'
+    | '/environment'
     | '/home'
     | '/progress'
     | '/save'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/baseline'
+    | '/environment'
     | '/home'
     | '/progress'
     | '/save'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BaselineRoute: typeof BaselineRoute
+  EnvironmentRoute: typeof EnvironmentRoute
   HomeRoute: typeof HomeRoute
   ProgressRoute: typeof ProgressRoute
   SaveRoute: typeof SaveRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/baseline'
       fullPath: '/baseline'
       preLoaderRoute: typeof BaselineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/environment': {
+      id: '/environment'
+      path: '/environment'
+      fullPath: '/environment'
+      preLoaderRoute: typeof EnvironmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BaselineRoute: BaselineRoute,
+  EnvironmentRoute: EnvironmentRoute,
   HomeRoute: HomeRoute,
   ProgressRoute: ProgressRoute,
   SaveRoute: SaveRoute,
