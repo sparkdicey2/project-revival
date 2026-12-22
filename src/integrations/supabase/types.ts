@@ -14,6 +14,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      guest_profiles: {
+        Row: {
+          created_at: string
+          id: string
+          preferences: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          preferences?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          preferences?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      guest_workout_sessions: {
+        Row: {
+          completed_sets: NonNullable<Json>
+          created_at: string
+          duration_seconds: number
+          guest_id: string
+          id: string
+          kcal: number
+          volume_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed_sets?: NonNullable<Json>
+          created_at?: string
+          duration_seconds?: number
+          guest_id: string
+          id?: string
+          kcal?: number
+          volume_kg?: number
+        }
+        Update: {
+          completed_sets?: NonNullable<Json>
+          created_at?: string
+          duration_seconds?: number
+          guest_id?: string
+          id?: string
+          kcal?: number
+          volume_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_workout_sessions_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guest_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string
@@ -83,7 +141,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      fitflow_guest_key: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never

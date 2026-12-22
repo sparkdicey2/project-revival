@@ -1,0 +1,17 @@
+CREATE FUNCTION public.fitflow_guest_key() RETURNS text LANGUAGE sql STABLE SET search_path=public AS $$ SELECT CASE WHEN (current_setting('request.headers',true)::json->>'x-fitflow-guest') ~ '^[a-f0-9]{64}$' THEN encode(sha256(convert_to(current_setting('request.headers',true)::json->>'x-fitflow-guest','UTF8')),'hex') ELSE NULL END $$;
+REVOKE ALL ON FUNCTION public.fitflow_guest_key() FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.fitflow_guest_key() TO anon,authenticated,service_role;
+CREATE TABLE public.guest_profiles (id text PRIMARY KEY, preferences jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.guest_profiles TO anon,authenticated; GRANT ALL ON public.guest_profiles TO service_role;
+ALTER TABLE public.guest_profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY guest_profiles_read ON public.guest_profiles FOR SELECT TO anon,authenticated USING (id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_profiles_insert ON public.guest_profiles FOR INSERT TO anon,authenticated WITH CHECK (id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_profiles_update ON public.guest_profiles FOR UPDATE TO anon,authenticated USING (id=(select public.fitflow_guest_key())) WITH CHECK (id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_profiles_delete ON public.guest_profiles FOR DELETE TO anon,authenticated USING (id=(select public.fitflow_guest_key()));
+CREATE TABLE public.guest_workout_sessions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), guest_id text NOT NULL REFERENCES public.guest_profiles(id) ON DELETE CASCADE, completed_sets jsonb NOT NULL DEFAULT '[]'::jsonb, duration_seconds integer NOT NULL DEFAULT 0, kcal numeric NOT NULL DEFAULT 0, volume_kg numeric NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.guest_workout_sessions TO anon,authenticated; GRANT ALL ON public.guest_workout_sessions TO service_role;
+ALTER TABLE public.guest_workout_sessions ENABLE ROW LEVEL SECURITY;
+CREATE INDEX guest_workouts_owner_date ON public.guest_workout_sessions(guest_id,created_at DESC,id);
+CREATE POLICY guest_sessions_read ON public.guest_workout_sessions FOR SELECT TO anon,authenticated USING (guest_id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_sessions_insert ON public.guest_workout_sessions FOR INSERT TO anon,authenticated WITH CHECK (guest_id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_sessions_update ON public.guest_workout_sessions FOR UPDATE TO anon,authenticated USING (guest_id=(select public.fitflow_guest_key())) WITH CHECK (guest_id=(select public.fitflow_guest_key()));
+CREATE POLICY guest_sessions_delete ON public.guest_workout_sessions FOR DELETE TO anon,authenticated USING (guest_id=(select public.fitflow_guest_key()));

@@ -8,6 +8,13 @@
       "when": 1797922514120,
       "tag": "0000_fitflow_profiles_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797922758203,
+      "tag": "0001_fitflow_private_device_sessions",
+      "breakpoints": true
     }
   ]
 }

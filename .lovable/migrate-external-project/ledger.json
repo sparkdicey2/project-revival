@@ -5,15 +5,15 @@
       "capability": "code",
       "source": "TanStack Start React TypeScript; eight routes",
       "outcome": "migrate",
-      "status": "inspected",
-      "next_action": "Preserve source UI and workout behavior"
+      "status": "verified",
+      "next_action": "Eight original screens migrated; mobile and desktop workout paths exercised; 25 tests pass"
     },
     {
       "capability": "schema",
       "source": "profiles and workout_sessions with owner policies",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Create in Lovable Cloud"
+      "status": "verified",
+      "next_action": "Member profiles/workout sessions and isolated Cloud device progress created"
     },
     {
       "capability": "records",
@@ -33,15 +33,15 @@
       "capability": "authorization",
       "source": "Owner-only profiles and workouts",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Recreate and verify row access boundaries"
+      "status": "partially verified",
+      "next_action": "Guest create/read/update/delete and device-key isolation passed; member RLS inspected; member login test declined"
     },
     {
       "capability": "uploaded file bytes",
       "source": "Source CDN pointers and two bundled app icons",
       "outcome": "preserve",
-      "status": "pending",
-      "next_action": "Check pointers and migrate icons to assets"
+      "status": "verified",
+      "next_action": "20 original source media files recovered and uploaded; two app icons transferred"
     },
     {
       "capability": "external providers",
@@ -54,15 +54,15 @@
       "capability": "public endpoints",
       "source": "Eight UI routes; no custom API handlers",
       "outcome": "preserve",
-      "status": "pending",
-      "next_action": "Verify routes"
+      "status": "verified",
+      "next_action": "All eight UI paths exercised; no external API handlers detected"
     },
     {
       "capability": "callbacks",
       "source": "Email confirmation redirect to origin",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Configure Cloud auth"
+      "status": "pending verification",
+      "next_action": "Email/password enabled with confirmation required; email callback and account sign-in await user check"
     },
     {
       "capability": "webhooks",
@@ -82,8 +82,8 @@
       "capability": "secrets",
       "source": "Only replaced platform database/auth variables used",
       "outcome": "replace",
-      "status": "pending",
-      "next_action": "Enable Lovable Cloud; do not request old credentials"
+      "status": "verified",
+      "next_action": "Generated Cloud connection committed; no old credentials required"
     },
     {
       "capability": "cutover",
@@ -96,8 +96,14 @@
       "capability": "verification",
       "source": "Source workout, timer, media and routing tests",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Run tests and browser flows"
+      "status": "partially verified",
+      "next_action": "Build clean and 25 tests pass; browser workout/guest CRUD passed; member and imported-user checks remain pending"
     }
+  ],
+  "notes": [
+    "No records or users were bundled. Existing-user ID mapping and first-login setup await sanitized exports.",
+    "Source has no landmine animation; original static fallback retained.",
+    "Manifest retained; installation needs published-site check.",
+    "Guest mode uses separate Cloud tables and a random device credential, not anonymous auth accounts."
   ]
 }

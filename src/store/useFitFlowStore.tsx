@@ -11,6 +11,7 @@ import {
 } from "@/lib/workoutEngine";
 import { toast } from "sonner";
 import { useWorkoutTimer } from "@/hooks/useWorkoutTimer";
+import { loadGuest, saveGuestPreferences, saveGuestHistory, clearGuestCredential } from "@/lib/guestStorage";
 export interface Preferences {
   selected: string[];
   level: Strength;
@@ -57,15 +58,6 @@ function useStore() {
     const load = async (next: User | null) => {
       if (cancelled) return;
       if (next?.id && identity.current === next.id) return;
-      if (!next) {
-        const result = await supabase.auth.signInAnonymously();
-        if (result.error) {
-          toast.error("Could not start your private guest session. Please refresh to try again.");
-          setHydrated(true);
-          return;
-        }
-        return load(result.data.user);
-      }
       identity.current = next?.id ?? null;
       setUser(next);
       setSyncReady(false);
@@ -85,12 +77,12 @@ function useStore() {
           };
           setPrefs((previous) =>
             Object.keys(data.preferences ?? {}).length
-              ? { ...restored, onboarded: next.is_anonymous ? restored.onboarded : true }
+              ? { ...restored, onboarded: true }
               : {
                   ...previous,
                   displayName: data.display_name || previous.displayName,
                   avatar: data.avatar_url || previous.avatar,
-                  onboarded: next.is_anonymous ? previous.onboarded : true,
+                  onboarded: true,
                 },
           );
           setQueue([]);
@@ -123,7 +115,17 @@ function useStore() {
         }
         setHistory(loadedHistory);
         setSyncReady(!error);
-      } else setSyncReady(true);
+      } else {
+        try {
+          const guest = await loadGuest();
+          if (cancelled || identity.current !== null) return;
+          setPrefs({ ...defaults, ...guest.prefs });
+          setHistory(guest.history);
+          setSyncReady(true);
+        } catch {
+          toast.error("Could not load your device progress. Please refresh to try again.");
+        }
+      }
       setHydrated(true);
     };
     const {
@@ -144,8 +146,12 @@ function useStore() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", prefs.theme === "dark" ? "#141c27" : "#f5f9fd");
-    if (user && syncReady) {
+    if (syncReady) {
       const timer = setTimeout(() => {
+        if (!user) {
+          void saveGuestPreferences(prefs).catch(() => toast.error("Your profile changes could not be saved."));
+          return;
+        }
         void supabase
           .from("profiles")
           .update({
@@ -186,6 +192,12 @@ function useStore() {
         toast.error(
           "Workout finished, but cloud saving failed. Keep this screen open and try again.",
         );
+    } else {
+      try {
+        await saveGuestHistory(entry, prefs);
+      } catch {
+        toast.error("Workout finished, but cloud saving failed. Keep this screen open and try again.");
+      }
     }
   };
   const signOut = async () => {
@@ -199,6 +211,7 @@ function useStore() {
     setQueue([]);
     setIndex(0);
     timer.reset();
+    clearGuestCredential();
     toast.success("Signed out");
   };
   return {
@@ -206,7 +219,7 @@ function useStore() {
     prefs,
     update,
     hydrated,
-    user: user?.is_anonymous ? null : user,
+    user,
     history,
     queue,
     setQueue,

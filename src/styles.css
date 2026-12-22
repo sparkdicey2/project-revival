@@ -155,7 +155,7 @@ svg {
   max-width: 520px;
   min-height: 100svh;
   background: var(--canvas);
-  overflow: hidden;
+  overflow: clip;
   padding-top: env(safe-area-inset-top);
   isolation: isolate;
 }
