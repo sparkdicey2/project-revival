@@ -4,8 +4,8 @@ import { ExerciseDemo, ExercisePoster } from "@/components/exercise-media";
 import { getExercise } from "@/data/exercises";
 
 afterEach(cleanup);
-const exercise = getExercise("pushup");
-describe("exercise media playback rules", () => {
+describe.each(["pushup", "landmine"])("%s media playback rules", (id) => {
+  const exercise = getExercise(id);
   it("never mounts the GIF in selection previews", () => {
     const { container } = render(<ExercisePoster exercise={exercise} />);
     expect(screen.getByRole("img")).toHaveAttribute("src", exercise.posterUrl);

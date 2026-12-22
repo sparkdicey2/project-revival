@@ -1,5 +1,8 @@
 # FitFlow migration
 
+- [x] Make workout animations fill the preview while keeping the full person visible.
+- [x] Verify supplied T-Bar selection poster and workout animation, keeping the existing workout name as requested.
+
 - [x] Preserve all eight screens, workout logic and exercise media.
 - [x] Connect private profiles and workout history to Lovable Cloud.
 - [x] Verify tests, mobile screens and a private Cloud write/read/update/delete flow.

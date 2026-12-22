@@ -17,6 +17,8 @@ import rowMotion from "@/assets/row-motion.gif.asset.json";
 import rowPoster from "@/assets/row-poster.png.asset.json";
 import pushupMotion from "@/assets/pushup-motion.gif.asset.json";
 import pushupPoster from "@/assets/pushup-poster.png.asset.json";
+import landmineMotion from "@/assets/landmine-motion.gif.asset.json";
+import landminePoster from "@/assets/landmine-poster.png.asset.json";
 // Developer-only media configuration. Replace GIF + matching first-frame poster together.
 // A null gifUrl deliberately keeps a static demo until a correct animation is supplied.
 export const exerciseMedia: Record<string, { gifUrl: string | null; posterUrl: string }> = {
@@ -26,7 +28,7 @@ export const exerciseMedia: Record<string, { gifUrl: string | null; posterUrl: s
   extension: { gifUrl: extensionMotion.url, posterUrl: extensionPoster.url },
   row: { gifUrl: rowMotion.url, posterUrl: rowPoster.url },
   pushup: { gifUrl: pushupMotion.url, posterUrl: pushupPoster.url },
-  landmine: { gifUrl: null, posterUrl: landmine.url },
+  landmine: { gifUrl: landmineMotion.url, posterUrl: landminePoster.url },
 };
 export type Equipment = "barbell" | "dumbbell" | "landmine" | "bodyweight";
 export interface Exercise {
