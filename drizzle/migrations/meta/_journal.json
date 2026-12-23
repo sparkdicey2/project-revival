@@ -15,6 +15,13 @@
       "when": 1797922758203,
       "tag": "0001_fitflow_private_device_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798018517355,
+      "tag": "0002_fitflow_device_reset_and_transfer",
+      "breakpoints": true
     }
   ]
 }

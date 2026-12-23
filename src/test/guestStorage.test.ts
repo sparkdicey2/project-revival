@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
-import { loadGuest, saveGuestHistory } from "@/lib/guestStorage";
+import { loadGuest, saveGuestHistory, deleteGuestProgress, transferGuestProgress } from "@/lib/guestStorage";
 import type { History, Preferences } from "@/store/useFitFlowStore";
 
 beforeEach(() => {
@@ -36,5 +36,39 @@ describe("private device progress", () => {
     expect(loaded.history).toHaveLength(1);
     expect(loaded.prefs?.selected).toEqual(["pushup"]);
     expect(fetcher.mock.calls[2]?.[0]).toContain("offset=1");
+  });
+});
+describe("device deletion and account transfer", () => {
+  it("deletes saved data before clearing the credential", async () => {
+    localStorage.setItem("fitflow-device-session", "a".repeat(64));
+    const fetcher = vi.fn().mockImplementation(async () => {
+      expect(localStorage.getItem("fitflow-device-session")).not.toBeNull();
+      return new Response(null, {status:204});
+    });
+    vi.stubGlobal("fetch", fetcher);
+    await deleteGuestProgress();
+    expect(fetcher.mock.calls[0]?.[0]).toContain("rpc/reset_fitflow_device");
+    expect(localStorage.getItem("fitflow-device-session")).toBeNull();
+  });
+  it("keeps the credential when deletion fails", async () => {
+    localStorage.setItem("fitflow-device-session", "a".repeat(64));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null,{status:500})));
+    await expect(deleteGuestProgress()).rejects.toThrow();
+    expect(localStorage.getItem("fitflow-device-session")).toBe("a".repeat(64));
+  });
+  it("requires both account and device credentials for transfer", async () => {
+    localStorage.setItem("fitflow-device-session", "a".repeat(64));
+    const fetcher = vi.fn().mockResolvedValue(new Response(null,{status:204}));
+    vi.stubGlobal("fetch", fetcher);
+    await transferGuestProgress("test-session");
+    expect(fetcher.mock.calls[0]?.[0]).toContain("rpc/transfer_fitflow_device");
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({Authorization: "Bearer test-session", "x-fitflow-guest": "a".repeat(64)});
+    expect(localStorage.getItem("fitflow-device-session")).toBeNull();
+  });
+  it("preserves device data access on transfer failure", async () => {
+    localStorage.setItem("fitflow-device-session", "a".repeat(64));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null,{status:401})));
+    await expect(transferGuestProgress("test-session")).rejects.toThrow();
+    expect(localStorage.getItem("fitflow-device-session")).not.toBeNull();
   });
 });

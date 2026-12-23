@@ -1,6 +1,6 @@
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Home, Baselines } from '@/components/fitflow';
+import { Home, Baselines, SelectWorkouts, Settings } from '@/components/fitflow';
 const { store, navigate } = vi.hoisted(() => ({ store: { current: {} as any }, navigate: vi.fn() }));
 vi.mock('@/store/useFitFlowStore', () => ({ useFitFlowStore: () => store.current }));
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children, to, onClick }: any) => <a href={to} onClick={(event) => { event.preventDefault(); onClick?.(event); }}>{children}</a>, useNavigate: () => navigate, useRouterState: () => '/home' }));
@@ -48,5 +48,45 @@ describe('Quick editing after session completion', () => {
   expect(store.current.begin).toHaveBeenCalledOnce();
   expect(navigate).toHaveBeenCalledWith({ to: '/home' });
   expect(store.current.setQueue).not.toHaveBeenCalled();
+ });
+});
+
+describe('Setup launch and selection', () => {
+ it('waits for Begin Workout before revealing a routine', () => {
+  store.current = {prefs: {selected:['pushup'],displayName:'',avatar:'💪',bodyMass:70},queue:[],index:0,timer:{seconds:0},begin:vi.fn(),hydrated:true};
+  render(<Home />);
+  expect(store.current.begin).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button',{name:'Play'})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Begin Workout'}));
+  expect(store.current.begin).toHaveBeenCalledOnce();
+ });
+ it.each([['home',1],['gym',6],['both',7]])('selects all only in %s', (environment,count) => {
+  store.current = {prefs:{selected:[],environment},update:vi.fn()};
+  const {rerender} = render(<SelectWorkouts />);
+  fireEvent.click(screen.getByRole('checkbox',{name:'Select all available workouts'}));
+  const ids = store.current.update.mock.calls[0][0].selected;
+  expect(ids).toHaveLength(count);
+  if(environment==='home') expect(ids).toEqual(['pushup']);
+  if(environment==='gym') expect(ids).not.toContain('pushup');
+  store.current.prefs.selected=ids;
+  rerender(<SelectWorkouts />);
+  fireEvent.click(screen.getByRole('checkbox',{name:'Select all available workouts'}));
+  expect(store.current.update).toHaveBeenLastCalledWith({selected:[]});
+ });
+ it('applies level presets while keeping manual changes available', () => {
+  store.current = {prefs:{selected:['press'],level:'Intermediate',baselines:{press:{reps:12,weight:30}}},update:vi.fn()};
+  render(<Baselines />);
+  fireEvent.click(screen.getByRole('button',{name:'Beginner 2 sets'}));
+  expect(store.current.update.mock.calls[0][0].baselines.press).toEqual({reps:10,weight:15});
+  fireEvent.change(screen.getByLabelText('Barbell Overhead Press weight'),{target:{value:'17'}});
+  expect(store.current.update).toHaveBeenLastCalledWith({baselines:{press:{reps:12,weight:17}}});
+ });
+ it('cancelling the reset does not delete progress', () => {
+  store.current={prefs:{selected:[],displayName:'',avatar:'💪',bodyMass:70,theme:'light',installDismissed:true},resetDevice:vi.fn()};
+  render(<Settings />);
+  fireEvent.click(screen.getByRole('button',{name:/Log out \/ Reset device/}));
+  expect(screen.getByRole('dialog')).toBeDefined();
+  fireEvent.click(screen.getByRole('button',{name:'Keep my progress'}));
+  expect(store.current.resetDevice).not.toHaveBeenCalled();
  });
 });

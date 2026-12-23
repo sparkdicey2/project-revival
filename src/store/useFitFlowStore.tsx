@@ -11,7 +11,7 @@ import {
 } from "@/lib/workoutEngine";
 import { toast } from "sonner";
 import { useWorkoutTimer } from "@/hooks/useWorkoutTimer";
-import { loadGuest, saveGuestPreferences, saveGuestHistory, clearGuestCredential } from "@/lib/guestStorage";
+import { loadGuest, saveGuestPreferences, saveGuestHistory, clearGuestCredential, deleteGuestProgress, transferGuestProgress } from "@/lib/guestStorage";
 export interface Preferences {
   selected: string[];
   environment?: WorkoutEnvironment;
@@ -47,6 +47,7 @@ const defaults: Preferences = {
 function useStore() {
   const timer = useWorkoutTimer();
   const identity = useRef<string | null>(null);
+  const resetting = useRef(false);
   const [prefs, setPrefs] = useState<Preferences>(defaults);
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -65,6 +66,15 @@ function useStore() {
       setUser(next);
       setSyncReady(false);
       if (next) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) await transferGuestProgress(session.access_token);
+        } catch {
+          identity.current = null;
+          toast.error("Signed in, but your device progress could not be transferred. It is still preserved; refresh to retry.");
+          setHydrated(true);
+          return;
+        }
         const { data, error } = await supabase
           .from("profiles")
           .select("preferences,display_name,avatar_url")
@@ -149,8 +159,9 @@ function useStore() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", prefs.theme === "dark" ? "#141c27" : "#f5f9fd");
-    if (syncReady) {
+    if (syncReady && !resetting.current) {
       const timer = setTimeout(() => {
+        if (resetting.current) return;
         if (!user) {
           void saveGuestPreferences(prefs).catch(() => toast.error("Your profile changes could not be saved."));
           return;
@@ -171,12 +182,15 @@ function useStore() {
     }
     return undefined;
   }, [prefs, hydrated, user, syncReady, history]);
-  const update = (patch: Partial<Preferences>) => setPrefs((p) => {
-    const next = { ...p, ...patch };
-    return { ...next, selected: eligibleExerciseIds(next.selected, next.environment) };
-  });
+  const update = (patch: Partial<Preferences>) => {
+    if (resetting.current) { resetting.current = false; setSyncReady(true); }
+    setPrefs((p) => {
+      const next = { ...p, ...patch };
+      return { ...next, selected: eligibleExerciseIds(next.selected, next.environment) };
+    });
+  };
   const begin = () => {
-    setQueue(generateWorkout(eligibleExerciseIds(prefs.selected, prefs.environment), prefs.level, prefs.baselines));
+    setQueue(generateWorkout(eligibleExerciseIds(prefs.selected, prefs.environment), prefs.level, prefs.baselines, Math.random, history));
     setIndex(0);
     timer.reset();
   };
@@ -210,7 +224,7 @@ function useStore() {
     const { error } = await supabase.auth.signOut();
     if (error) {
       toast.error("Could not sign out. Please try again.");
-      return;
+      return false;
     }
     setPrefs(defaults);
     setHistory([]);
@@ -219,6 +233,29 @@ function useStore() {
     timer.reset();
     clearGuestCredential();
     toast.success("Signed out");
+    return true;
+  };
+  const resetDevice = async () => {
+    if (user || resetting.current) return false;
+    resetting.current = true;
+    setSyncReady(false);
+    try {
+      await deleteGuestProgress();
+      setPrefs(defaults);
+      setHistory([]);
+      setQueue([]);
+      setIndex(0);
+      setEditing(false);
+      setEditReturnTo("/settings");
+      timer.reset();
+      toast.success("Device progress permanently deleted");
+      return true;
+    } catch {
+      resetting.current = false;
+      setSyncReady(true);
+      toast.error("Could not delete your progress. Nothing has been reset; please try again.");
+      return false;
+    }
   };
   return {
     timer,
@@ -238,6 +275,7 @@ function useStore() {
     editReturnTo,
     setEditReturnTo,
     signOut,
+    resetDevice,
   };
 }
 const StoreContext = createContext<ReturnType<typeof useStore> | null>(null);

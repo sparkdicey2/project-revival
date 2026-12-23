@@ -972,19 +972,11 @@ svg {
   font-size: 12px;
   text-align: center;
 }
-.demo-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 9px;
-  font-size: 9px;
-  color: var(--primary-foreground);
-  background: oklch(0.38 0.018 255/0.72);
-  border-radius: 100px;
-}
+ .select-all { display: flex; align-items: center; gap: 9px; cursor: pointer; text-transform: none; }
+.select-all-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--primary); }
+.select-all-circle[data-state="indeterminate"] { background: var(--muted); }
+.google-signin { margin-bottom: 12px; }
+
 .reps-badge {
   position: absolute;
   left: 9px;

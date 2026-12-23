@@ -142,6 +142,14 @@ export type Database = {
     }
     Functions: {
       fitflow_guest_key: { Args: Record<PropertyKey, never>; Returns: string }
+      reset_fitflow_device: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      transfer_fitflow_device: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

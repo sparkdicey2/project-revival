@@ -41,12 +41,16 @@ import {
   calculateKcal,
   workoutVolume,
   setsPerLevel,
+  strengthPresets,
   type Strength,
 } from "@/lib/workoutEngine";
 import { ExerciseDemo, ExercisePoster } from "@/components/exercise-media";
 import { useFullscreen } from "@/hooks/useFullscreen";
 
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { saveGuestPreferences } from "@/lib/guestStorage";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
@@ -196,6 +200,8 @@ function EnvironmentFilters() {
 export function SelectWorkouts() {
   const { prefs, update, editing, editReturnTo } = useFitFlowStore();
   const navigate = useNavigate();
+  const available = availableExercises(prefs.environment);
+  const selectedCount = available.filter((e) => prefs.selected.includes(e.id)).length;
   return (
     <Page>
       <Heading
@@ -205,7 +211,12 @@ export function SelectWorkouts() {
       />
       <EnvironmentFilters />
       <div className="selection-meta">
-        <span>YOUR EXERCISES</span>
+        <label className="select-all">
+          <Checkbox className="select-all-circle" aria-label="Select all available workouts"
+            checked={selectedCount === available.length ? true : selectedCount > 0 ? "indeterminate" : false}
+            onCheckedChange={() => update({ selected: selectedCount === available.length ? [] : available.map((e) => e.id) })} />
+          <span>Select all</span>
+        </label>
         <span>{prefs.selected.length} selected</span>
       </div>
       <div className="exercise-grid">
@@ -290,7 +301,7 @@ export function Baselines() {
             <button
               key={level}
               className={prefs.level === level ? "active" : ""}
-              onClick={() => update({ level })}
+                onClick={() => update({ level, baselines: { ...prefs.baselines, ...strengthPresets(level) } })}
             >
               {level}
               <small>{setsPerLevel[level]} sets</small>
@@ -298,6 +309,7 @@ export function Baselines() {
           ))}
         </div>
       </div>
+      <p className="helper">Level presets are starting suggestions, not a strength assessment. Choose a comfortable weight and adjust any value below.</p>
       {(Object.keys(groups) as Equipment[]).map((group) => {
         const list = exercises.filter(
           (e) => e.equipment === group && prefs.selected.includes(e.id),
@@ -542,11 +554,27 @@ export function SaveProfile() {
         <div className="guest-divider">
           <span>or start without an account</span>
         </div>
+        <button className="secondary-button google-signin" disabled={busy} onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            await saveGuestPreferences({ ...prefs, onboarded: true });
+            const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+            if (result.error) setError(result.error.message);
+          } catch { setError("Could not start Google sign-in. Your device progress is unchanged; please try again."); }
+          finally { setBusy(false); }
+        }}>Continue with Google</button>
         <button
           className="secondary-button"
-          onClick={() => {
-            update({ onboarded: true });
-            void navigate({ to: "/home" });
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await saveGuestPreferences({ ...prefs, onboarded: true });
+              update({ onboarded: true });
+              void navigate({ to: "/home" });
+            } catch { setError("Could not save your setup. Please try again."); }
+            finally { setBusy(false); }
           }}
         >
           Save on this device <ChevronRight size={18} />
@@ -595,9 +623,6 @@ export function Home() {
   const [expanded, setExpanded] = useState(false);
   const finished = queue.length > 0 && queue.every((set) => set.completedReps !== null);
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (store.hydrated && prefs.onboarded && prefs.selected.length && !queue.length) begin();
-  }, [store.hydrated, prefs.onboarded, queue.length, prefs.selected.length]);
   const current = queue[index];
   const exercise = getExercise(current?.exerciseId ?? "pushup");
   const completed = queue.filter((s) => s.completedReps !== null).length;
@@ -689,6 +714,13 @@ export function Home() {
             Choose workouts <ArrowRight size={18} />
           </Link>
         </div>
+      ) : !queue.length ? (
+        <div className="card empty-state">
+          <Dumbbell size={40} />
+          <h2>Your journey starts here</h2>
+          <p>Your exercises, reps, and weights are ready. Start when you’re ready.</p>
+          <button className="primary" onClick={begin}>Begin Workout <ArrowRight size={18} /></button>
+        </div>
       ) : finished ? (
         <div className="card finish-card">
           <Trophy size={52} />
@@ -771,9 +803,6 @@ export function Home() {
                         : "paused"
                 }
               />
-              <span className="demo-badge">
-                <Play size={11} fill="currentColor" /> Demo
-              </span>
               {timer.ready !== null && (
                 <div className="ready-overlay">
                   <span>GET READY</span>
@@ -1104,9 +1133,11 @@ export function Progress() {
   );
 }
 export function Settings() {
-  const { prefs, update, user, setEditing, setEditReturnTo, signOut, setQueue } = useFitFlowStore();
+  const { prefs, update, user, setEditing, setEditReturnTo, signOut, setQueue, resetDevice } = useFitFlowStore();
   const navigate = useNavigate();
   const full = useFullscreen();
+  const [resetOpen, setResetOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   return (
     <Page nav>
       <AppHeader />
@@ -1269,8 +1300,7 @@ export function Settings() {
             <button
               className="settings-row"
               onClick={async () => {
-                await signOut();
-                void navigate({ to: "/", replace: true });
+                if (await signOut()) void navigate({ to: "/", replace: true });
               }}
             >
               <LogOut size={21} />
@@ -1281,6 +1311,7 @@ export function Settings() {
               <ChevronRight size={18} />
             </button>
           ) : (
+            <>
             <Link className="settings-row" to="/save">
               <UserRound size={22} />
               <span>
@@ -1289,9 +1320,26 @@ export function Settings() {
               </span>
               <ChevronRight size={18} />
             </Link>
+            <div className="settings-divider" />
+            <button className="settings-row" onClick={() => setResetOpen(true)}>
+              <LogOut size={21} /><span><strong>Log out / Reset device</strong><small>Permanently delete this device’s progress</small></span><ChevronRight size={18} />
+            </button>
+            </>
           )}
         </div>
       </section>
+      <Dialog open={resetOpen} onOpenChange={(open) => { if (!deleting) setResetOpen(open); }}>
+        <DialogContent className="fit-dialog" onInteractOutside={(event) => { if (deleting) event.preventDefault(); }}>
+          <DialogTitle>Delete your device progress?</DialogTitle>
+          <DialogDescription>Your progress is currently saved for this device. Logging out will permanently delete your workout history and preferences. You will not be able to recover them. You can then start fresh or sign in with Google.</DialogDescription>
+          <button className="primary" disabled={deleting} onClick={() => setResetOpen(false)}>Keep my progress</button>
+          <button className="secondary-button" disabled={deleting} onClick={async () => {
+            setDeleting(true);
+            if (await resetDevice()) { setResetOpen(false); void navigate({ to: "/", replace: true }); }
+            setDeleting(false);
+          }}>{deleting ? "Deleting…" : "Yes, delete my progress"}</button>
+        </DialogContent>
+      </Dialog>
       <div className="settings-footer">
         <Brand />
         <span>Version 1.0 · Made for your momentum</span>

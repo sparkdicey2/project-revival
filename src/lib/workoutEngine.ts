@@ -1,4 +1,4 @@
-import { getExercise } from "@/data/exercises";
+import { getExercise, exercises } from "@/data/exercises";
 export type Strength = "Beginner" | "Intermediate" | "Advanced";
 export interface Baseline {
   reps: number;
@@ -16,11 +16,26 @@ export interface WorkoutSet {
 export const setsPerLevel: Record<Strength, number> = { Beginner: 2, Intermediate: 3, Advanced: 4 };
 export const initialTarget = (baseline: number) =>
   Math.max(5, Math.floor(Math.max(0, baseline) / 5) * 5);
+export function strengthPresets(level: Strength): Record<string, Baseline> {
+  const factor = level === "Beginner" ? 0.5 : level === "Advanced" ? 1.5 : 1;
+  return Object.fromEntries(exercises.map((exercise) => [exercise.id, {
+    reps: exercise.equipment === "bodyweight"
+      ? ({ Beginner: 10, Intermediate: 18, Advanced: 28 })[level]
+      : ({ Beginner: 10, Intermediate: 12, Advanced: 15 })[level],
+    weight: exercise.equipment === "bodyweight" ? 0 : Math.round(exercise.weight * factor * 2) / 2,
+  }]));
+}
+export function hasStrongHistory(id: string, history: { queue: WorkoutSet[] }[]): boolean {
+  const recent = history.filter((session) => session.queue.some((set) => set.exerciseId === id)).slice(0, 3);
+  const sets = recent.flatMap((session) => session.queue.filter((set) => set.exerciseId === id));
+  return sets.length >= 3 && sets.filter((set) => set.completedReps !== null && set.completedReps >= set.targetReps).length / sets.length >= 0.8;
+}
 export function generateWorkout(
   ids: string[],
   level: Strength,
   baselines: Record<string, Baseline>,
   random: () => number = Math.random,
+  history: { queue: WorkoutSet[] }[] = [],
 ): WorkoutSet[] {
   const unique = [...new Set(ids)];
   const buckets = unique.map((id) =>
@@ -28,7 +43,7 @@ export function generateWorkout(
       id: `${id}-${i + 1}`,
       exerciseId: id,
       setNumber: i + 1,
-      targetReps: initialTarget(baselines[id]?.reps ?? getExercise(id).reps),
+      targetReps: Math.max(5, initialTarget(baselines[id]?.reps ?? getExercise(id).reps) - 5 * (hasStrongHistory(id, history) ? Math.floor(i / 2) : i)),
       weight: baselines[id]?.weight ?? getExercise(id).weight,
       completedReps: null,
       seconds: 0,
@@ -64,7 +79,7 @@ export function completeSet(
 ): WorkoutSet[] {
   const current = queue[index];
   if (!current) return queue;
-  const adjusted = adaptiveReps(current.targetReps, actual);
+  let remaining = 0;
   return queue.map((set, i) =>
     i === index
       ? { ...set, completedReps: actual, seconds }
@@ -72,7 +87,7 @@ export function completeSet(
           set.exerciseId === current.exerciseId &&
           set.completedReps === null &&
           actual < current.targetReps
-        ? { ...set, targetReps: adjusted }
+        ? { ...set, targetReps: Math.min(set.targetReps, Math.max(5, current.targetReps - 5 * ++remaining)) }
         : set,
   );
 }

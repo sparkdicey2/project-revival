@@ -5,7 +5,7 @@ import { FitFlowProvider, useFitFlowStore } from "@/store/useFitFlowStore";
 
 vi.mock("@/lib/guestStorage", () => ({
   loadGuest: async () => ({ prefs: null, history: [] }),
-  saveGuestPreferences: vi.fn(), saveGuestHistory: vi.fn(), clearGuestCredential: vi.fn(),
+  saveGuestPreferences: vi.fn(), saveGuestHistory: vi.fn(), clearGuestCredential: vi.fn(), deleteGuestProgress: vi.fn(), transferGuestProgress: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: {
   onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),

@@ -14,13 +14,14 @@ async function credential() {
   const id = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
   return { token, id };
 }
-async function request(table: string, query: string, method = "GET", data?: unknown) {
+async function request(table: string, query: string, method = "GET", data?: unknown, accessToken?: string) {
   const { token, id } = await credential();
   const headers: Record<string, string> = {
     apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
     "x-fitflow-guest": token,
     "Content-Type": "application/json",
     Prefer: "resolution=merge-duplicates,return=minimal",
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
   };
   const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/rest/v1/${table}?${query}`, {
     method,
@@ -45,16 +46,33 @@ export async function loadGuest(): Promise<{ prefs: Partial<Preferences> | null;
   }
   return { prefs: profiles[0]?.preferences ?? null, history };
 }
+let writes: Promise<unknown> = Promise.resolve();
+function enqueue<T>(write: () => Promise<T>): Promise<T> {
+  const result = writes.then(write, write);
+  writes = result.catch(() => undefined);
+  return result;
+}
 export async function saveGuestPreferences(prefs: Preferences) {
-  await request("guest_profiles", "on_conflict=id", "POST", (id: string) => ({ id, preferences: prefs }));
+  await enqueue(() => request("guest_profiles", "on_conflict=id", "POST", (id: string) => ({ id, preferences: prefs })));
 }
 export async function saveGuestHistory(entry: History, prefs: Preferences) {
-  await saveGuestPreferences(prefs);
+  await enqueue(async () => {
+  await request("guest_profiles", "on_conflict=id", "POST", (id: string) => ({ id, preferences: prefs }));
   await request("guest_workout_sessions", "on_conflict=id", "POST", (id: string) => ({
     id: entry.id, guest_id: id, completed_sets: entry.queue,
     duration_seconds: Math.round(entry.duration), kcal: entry.kcal,
     volume_kg: entry.volume, created_at: entry.date,
   }));
+  });
+}
+export async function deleteGuestProgress() {
+  await enqueue(() => request("rpc/reset_fitflow_device", "", "POST", {}));
+  clearGuestCredential();
+}
+export async function transferGuestProgress(accessToken: string) {
+  if (!localStorage.getItem(key)) return;
+  await enqueue(() => request("rpc/transfer_fitflow_device", "", "POST", {}, accessToken));
+  clearGuestCredential();
 }
 export function clearGuestCredential() {
   localStorage.removeItem(key);
