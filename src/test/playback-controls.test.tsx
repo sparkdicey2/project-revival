@@ -1,12 +1,14 @@
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Home, Baselines, SelectWorkouts, Settings } from '@/components/fitflow';
-const { store, navigate } = vi.hoisted(() => ({ store: { current: {} as any }, navigate: vi.fn() }));
+import { Home, Baselines, SelectWorkouts, Settings, SaveProfile } from '@/components/fitflow';
+const { store, navigate, google, savePrefs } = vi.hoisted(() => ({ store: { current: {} as any }, navigate: vi.fn(), google: vi.fn(), savePrefs: vi.fn() }));
 vi.mock('@/store/useFitFlowStore', () => ({ useFitFlowStore: () => store.current }));
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children, to, onClick }: any) => <a href={to} onClick={(event) => { event.preventDefault(); onClick?.(event); }}>{children}</a>, useNavigate: () => navigate, useRouterState: () => '/home' }));
 vi.mock('@/hooks/useFullscreen', () => ({ useFullscreen: () => ({ enter: vi.fn() }) }));
 vi.mock('@/components/exercise-media', () => ({ ExerciseDemo: () => null, ExercisePoster: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+vi.mock('@/integrations/lovable', () => ({lovable:{auth:{signInWithOAuth:google}}}));
+vi.mock('@/lib/guestStorage', () => ({saveGuestPreferences:savePrefs}));
 afterEach(cleanup);
 function setup(started: boolean, completed = false, index = 0) {
  store.current = {
@@ -88,5 +90,18 @@ describe('Setup launch and selection', () => {
   expect(screen.getByRole('dialog')).toBeDefined();
   fireEvent.click(screen.getByRole('button',{name:'Keep my progress'}));
   expect(store.current.resetDevice).not.toHaveBeenCalled();
+ });
+});
+
+describe('Google sign-in', () => {
+ it.each(['Create account','Sign in'])('preserves setup before Google from %s', async (mode) => {
+  google.mockClear();savePrefs.mockClear();google.mockResolvedValue({redirected:true});savePrefs.mockResolvedValue(undefined);
+  store.current={prefs:{selected:['pushup'],displayName:'Test'},update:vi.fn()};
+  render(<SaveProfile />);
+  fireEvent.click(screen.getByRole('button',{name:new RegExp(`^${mode}$`)}));
+  fireEvent.click(screen.getByRole('button',{name:'Continue with Google'}));
+  await waitFor(() => expect(google).toHaveBeenCalledWith('google',{redirect_uri:window.location.origin}));
+  expect(savePrefs).toHaveBeenCalledWith({...store.current.prefs,onboarded:true});
+  expect(savePrefs.mock.invocationCallOrder[0]).toBeLessThan(google.mock.invocationCallOrder[0]!);
  });
 });

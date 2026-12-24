@@ -1,10 +1,11 @@
 # FitFlow updates
 
-- [ ] Add Begin Workout card and remove Demo overlay.
-- [ ] Apply fatigue-aware reps and editable level presets.
-- [ ] Add circular environment-scoped Select all.
-- [ ] Add confirmed permanent device reset and Google progress transfer.
-- [ ] Verify rules, phone/desktop flows, and data access.
+- [x] Add Begin Workout card and remove Demo overlay.
+- [x] Apply fatigue-aware reps and editable level presets.
+- [x] Add circular environment-scoped Select all.
+- [x] Add confirmed permanent device reset and Google progress transfer.
+- [ ] Verify a completed Google login and signed-in history transfer (waiting for the owner to use their Google account; test account creation declined).
+- [x] Verify rules, phone/desktop flows, and private-device data access.
 
 - [x] Add Home/Gym/Both selection after Welcome, persist preferences, and filter exercises.
 - [x] Add direct editing and fresh-session start from the completed-session card.

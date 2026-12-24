@@ -26,8 +26,14 @@ export function strengthPresets(level: Strength): Record<string, Baseline> {
   }]));
 }
 export function hasStrongHistory(id: string, history: { queue: WorkoutSet[] }[]): boolean {
-  const recent = history.filter((session) => session.queue.some((set) => set.exerciseId === id)).slice(0, 3);
-  const sets = recent.flatMap((session) => session.queue.filter((set) => set.exerciseId === id));
+  const sets: WorkoutSet[] = [];
+  let sessions = 0;
+  for (const session of history) {
+    const matching = session.queue.filter((set) => set.exerciseId === id);
+    if (!matching.length) continue;
+    sets.push(...matching);
+    if (++sessions === 3) break;
+  }
   return sets.length >= 3 && sets.filter((set) => set.completedReps !== null && set.completedReps >= set.targetReps).length / sets.length >= 0.8;
 }
 export function generateWorkout(
@@ -38,17 +44,18 @@ export function generateWorkout(
   history: { queue: WorkoutSet[] }[] = [],
 ): WorkoutSet[] {
   const unique = [...new Set(ids)];
-  const buckets = unique.map((id) =>
-    Array.from({ length: setsPerLevel[level] }, (_, i) => ({
+  const buckets = unique.map((id) => {
+    const strong = hasStrongHistory(id, history);
+    return Array.from({ length: setsPerLevel[level] }, (_, i) => ({
       id: `${id}-${i + 1}`,
       exerciseId: id,
       setNumber: i + 1,
-      targetReps: Math.max(5, initialTarget(baselines[id]?.reps ?? getExercise(id).reps) - 5 * (hasStrongHistory(id, history) ? Math.floor(i / 2) : i)),
+      targetReps: Math.max(5, initialTarget(baselines[id]?.reps ?? getExercise(id).reps) - 5 * (strong ? Math.floor(i / 2) : i)),
       weight: baselines[id]?.weight ?? getExercise(id).weight,
       completedReps: null,
       seconds: 0,
-    })),
-  );
+    }));
+  });
   const queue: WorkoutSet[] = [];
   let last = "";
   // Largest remaining bucket first guarantees feasibility for equal-sized exercise buckets.

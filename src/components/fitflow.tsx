@@ -432,6 +432,8 @@ export function SaveProfile() {
     ev.preventDefault();
     setBusy(true);
     setError("");
+    try { await saveGuestPreferences({ ...prefs, onboarded: true }); }
+    catch { setBusy(false); setError("Could not preserve your device progress. Please try again."); return; }
     const result =
       mode === "signup"
         ? await supabase.auth.signUp({
@@ -551,9 +553,6 @@ export function SaveProfile() {
             </button>
           </form>
         )}
-        <div className="guest-divider">
-          <span>or start without an account</span>
-        </div>
         <button className="secondary-button google-signin" disabled={busy} onClick={async () => {
           setBusy(true);
           setError("");
@@ -564,6 +563,7 @@ export function SaveProfile() {
           } catch { setError("Could not start Google sign-in. Your device progress is unchanged; please try again."); }
           finally { setBusy(false); }
         }}>Continue with Google</button>
+        <div className="guest-divider"><span>or start without an account</span></div>
         <button
           className="secondary-button"
           disabled={busy}
