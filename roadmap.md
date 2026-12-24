@@ -1,5 +1,14 @@
 # FitFlow updates
 
+- [ ] Refine Google button spacing/logo and signed-in display name.
+- [ ] Add Start control, automatic workout scroll, Settings header cleanup and version 1.1.
+- [ ] Make exercise media and app icons portable to Vercel.
+- [ ] Add calendar session details, exhausted finish and confetti/sounds.
+- [ ] Add saved workout schedules, exception days and once/twice-daily routines.
+- [ ] Add reminder notifications (background delivery needs a messaging connection).
+- [ ] Add default-Neutral Male/Female workout preference tags for future exercises.
+- [ ] Verify rules, saving, and phone/desktop flows.
+
 - [x] Add Begin Workout card and remove Demo overlay.
 - [x] Apply fatigue-aware reps and editable level presets.
 - [x] Add circular environment-scoped Select all.
