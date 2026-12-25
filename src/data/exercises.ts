@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/mediaUrl";
 import press from "@/assets/press.asset.json";
 import incline from "@/assets/incline.asset.json";
 import skull from "@/assets/skull.asset.json";
@@ -22,15 +23,16 @@ import landminePoster from "@/assets/landmine-poster.png.asset.json";
 // Developer-only media configuration. Replace GIF + matching first-frame poster together.
 // A null gifUrl deliberately keeps a static demo until a correct animation is supplied.
 export const exerciseMedia: Record<string, { gifUrl: string | null; posterUrl: string }> = {
-  press: { gifUrl: pressMotion.url, posterUrl: pressPoster.url },
-  incline: { gifUrl: inclineMotion.url, posterUrl: inclinePoster.url },
-  skull: { gifUrl: skullMotion.url, posterUrl: skullPoster.url },
-  extension: { gifUrl: extensionMotion.url, posterUrl: extensionPoster.url },
-  row: { gifUrl: rowMotion.url, posterUrl: rowPoster.url },
-  pushup: { gifUrl: pushupMotion.url, posterUrl: pushupPoster.url },
-  landmine: { gifUrl: landmineMotion.url, posterUrl: landminePoster.url },
+  press: { gifUrl: mediaUrl(pressMotion.url), posterUrl: mediaUrl(pressPoster.url) },
+  incline: { gifUrl: mediaUrl(inclineMotion.url), posterUrl: mediaUrl(inclinePoster.url) },
+  skull: { gifUrl: mediaUrl(skullMotion.url), posterUrl: mediaUrl(skullPoster.url) },
+  extension: { gifUrl: mediaUrl(extensionMotion.url), posterUrl: mediaUrl(extensionPoster.url) },
+  row: { gifUrl: mediaUrl(rowMotion.url), posterUrl: mediaUrl(rowPoster.url) },
+  pushup: { gifUrl: mediaUrl(pushupMotion.url), posterUrl: mediaUrl(pushupPoster.url) },
+  landmine: { gifUrl: mediaUrl(landmineMotion.url), posterUrl: mediaUrl(landminePoster.url) },
 };
 export type Equipment = "barbell" | "dumbbell" | "landmine" | "bodyweight";
+export type WorkoutPreference = "neutral" | "male" | "female";
 export type WorkoutEnvironment = "home" | "gym" | "both";
 export const workoutEnvironments = [
   { id: "home", label: "Home workout", detail: "No equipment needed" },
@@ -40,6 +42,7 @@ export const workoutEnvironments = [
 export interface Exercise {
   id: string;
   name: string;
+  audiences: ("male" | "female")[];
   equipment: Equipment;
   weight: number;
   reps: number;
@@ -61,7 +64,7 @@ const definitions = [
     met: 6,
     cue: "Press overhead, keeping your ribs down and core engaged.",
     tip: "Keep your wrists stacked above your elbows. Avoid arching your lower back.",
-    image: press.url,
+    image: mediaUrl(press.url),
   },
   {
     id: "incline",
@@ -72,7 +75,7 @@ const definitions = [
     met: 6,
     cue: "Lower with control and press upward over your upper chest.",
     tip: "Keep your shoulder blades together and your feet planted on the floor.",
-    image: incline.url,
+    image: mediaUrl(incline.url),
   },
   {
     id: "skull",
@@ -83,7 +86,7 @@ const definitions = [
     met: 3.5,
     cue: "Bend at the elbows, then extend without moving your upper arms.",
     tip: "Keep your elbows pointing up. Use a controlled, comfortable range of motion.",
-    image: skull.url,
+    image: mediaUrl(skull.url),
   },
   {
     id: "extension",
@@ -94,7 +97,7 @@ const definitions = [
     met: 3.5,
     cue: "Lower behind your head and extend your arms with control.",
     tip: "Keep your elbows close and your back supported.",
-    image: extension.url,
+    image: mediaUrl(extension.url),
   },
   {
     id: "row",
@@ -105,7 +108,7 @@ const definitions = [
     met: 5,
     cue: "Pull toward your hip, keeping your back neutral.",
     tip: "Lead with your elbow and avoid twisting your torso. Train both sides evenly.",
-    image: row.url,
+    image: mediaUrl(row.url),
   },
   {
     id: "landmine",
@@ -116,7 +119,7 @@ const definitions = [
     met: 6,
     cue: "Hinge at your hips and pull toward your lower chest.",
     tip: "Brace your core and keep your spine neutral through every rep.",
-    image: landmine.url,
+    image: mediaUrl(landmine.url),
   },
   {
     id: "pushup",
@@ -127,13 +130,15 @@ const definitions = [
     met: 3.8,
     cue: "Keep your back straight and lower until your chest nearly touches the floor.",
     tip: "Engage your core and avoid sagging. Keep your body in one straight line.",
-    image: pushup.url,
+    image: mediaUrl(pushup.url),
   },
 ];
 export const exercises: Exercise[] = definitions.map((exercise) => {
   const media = exerciseMedia[exercise.id];
   return {
     ...exercise,
+    // Preference tags, not capability or safety restrictions.
+    audiences: ["pushup", "row", "extension", "skull"].includes(exercise.id) ? ["male", "female"] : ["male"],
     equipment: exercise.equipment as Equipment,
     fallbackImageUrl: exercise.image,
     image: media?.posterUrl ?? exercise.image,
@@ -142,7 +147,7 @@ export const exercises: Exercise[] = definitions.map((exercise) => {
   };
 });
 export const getExercise = (id: string) => exercises.find((e) => e.id === id) ?? exercises[0]!;
-export const availableExercises = (environment: WorkoutEnvironment = "both") =>
-  exercises.filter((e) => environment === "both" || (environment === "home" ? e.equipment === "bodyweight" : e.equipment !== "bodyweight"));
-export const eligibleExerciseIds = (ids: string[], environment: WorkoutEnvironment = "both") =>
-  ids.filter((id) => availableExercises(environment).some((e) => e.id === id));
+export const availableExercises = (environment: WorkoutEnvironment = "both", preference: WorkoutPreference = "neutral") =>
+  exercises.filter((e) => (environment === "both" || (environment === "home" ? e.equipment === "bodyweight" : e.equipment !== "bodyweight")) && (preference === "neutral" || e.audiences.includes(preference)));
+export const eligibleExerciseIds = (ids: string[], environment: WorkoutEnvironment = "both", preference: WorkoutPreference = "neutral") =>
+  ids.filter((id) => availableExercises(environment, preference).some((e) => e.id === id));

@@ -33,3 +33,7 @@ use the editor.
 - Keep the imported eight-screen TanStack Start web experience and shared workout engine; this preserves the source flow.
 - Store account-owned preferences and workout history in Lovable Cloud with owner-only access; imported user linking must be server-controlled and verified by email before ownership transfer.
 - Keep exercise media as Lovable asset pointers and retain the source’s static fallback for missing animations.
+
+- Keep the weekly schedule generator deterministic per saved preferences and local calendar week; this preserves scheduled times across reloads without storing progress on the device.
+- Resolve immutable media pointers through the shared media URL helper using a public media origin; external deployments cannot serve Lovable-relative asset URLs.
+- Workout audience tags describe preference groups, never medical safety or gender capability; apply them with environment eligibility on every selection and session-generation path.

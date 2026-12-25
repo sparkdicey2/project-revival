@@ -1,8 +1,10 @@
+import { profileName } from "@/lib/profileName";
+import { defaultPlan, generateTrainingWeek, seededRandom, type TrainingPlan } from "@/lib/trainingSchedule";
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { exercises, eligibleExerciseIds, type WorkoutEnvironment } from "@/data/exercises";
+import { exercises, eligibleExerciseIds, type WorkoutPreference, type WorkoutEnvironment } from "@/data/exercises";
 import {
   generateWorkout,
   type Baseline,
@@ -15,6 +17,11 @@ import { loadGuest, saveGuestPreferences, saveGuestHistory, clearGuestCredential
 export interface Preferences {
   selected: string[];
   environment?: WorkoutEnvironment;
+  workoutPreference?: WorkoutPreference;
+  trainingPlan?: TrainingPlan;
+  soundEnabled?: boolean;
+  remindersEnabled?: boolean;
+  remindedSlots?: string[];
   level: Strength;
   baselines: Record<string, Baseline>;
   theme: "light" | "dark";
@@ -35,6 +42,11 @@ export interface History {
 const defaults: Preferences = {
   selected: [],
   environment: "both",
+  workoutPreference: "neutral",
+  trainingPlan: defaultPlan,
+  soundEnabled: true,
+  remindersEnabled: false,
+  remindedSlots: [],
   level: "Intermediate",
   baselines: Object.fromEntries(exercises.map((e) => [e.id, { reps: e.reps, weight: e.weight }])),
   theme: "light",
@@ -54,6 +66,7 @@ function useStore() {
   const [history, setHistory] = useState<History[]>([]);
   const [queue, setQueue] = useState<WorkoutSet[]>([]);
   const [index, setIndex] = useState(0);
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editReturnTo, setEditReturnTo] = useState<"/settings" | "/home">("/settings");
   const [syncReady, setSyncReady] = useState(false);
@@ -85,7 +98,7 @@ function useStore() {
           const restored = {
             ...defaults,
             ...(data.preferences as unknown as Partial<Preferences>),
-            displayName: data.display_name,
+            displayName: profileName(data.display_name ?? "", prefs.displayName, next.user_metadata),
             avatar: data.avatar_url || "💪",
           };
           setPrefs((previous) =>
@@ -93,7 +106,7 @@ function useStore() {
               ? { ...restored, onboarded: true }
               : {
                   ...previous,
-                  displayName: data.display_name || previous.displayName,
+                  displayName: profileName(data.display_name ?? "", previous.displayName, next.user_metadata),
                   avatar: data.avatar_url || previous.avatar,
                   onboarded: true,
                 },
@@ -182,24 +195,42 @@ function useStore() {
     }
     return undefined;
   }, [prefs, hydrated, user, syncReady, history]);
+  useEffect(() => {
+    if (!hydrated || !syncReady || !prefs.onboarded || !prefs.remindersEnabled) return;
+    const tick = () => {
+      const now = Date.now();
+      const slots = generateTrainingWeek(prefs.trainingPlan ?? defaultPlan, new Date(now)).slots;
+      for (const slot of slots) {
+        const delta = now - new Date(slot.at).getTime();
+        if (delta < 0 || delta > 60000 || prefs.remindedSlots?.includes(slot.id)) continue;
+        setPrefs(p => ({...p, remindedSlots: [...(p.remindedSlots ?? []),slot.id].slice(-30)}));
+        toast('Time for your workout', {description: `Your ${slot.period} session is ready. Open Home to begin.`});
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { const note = new Notification('FitFlow — time to train', {body:'Your scheduled workout is ready.',tag:slot.id}); note.onclick=()=>{window.focus();window.location.assign('/home');}; } catch { /* The visible reminder remains available. */ }
+        }
+      }
+    };
+    tick(); const interval = window.setInterval(tick, 15000);
+    return () => window.clearInterval(interval);
+  }, [hydrated, syncReady, prefs.onboarded, prefs.remindersEnabled, prefs.trainingPlan, prefs.remindedSlots]);
   const update = (patch: Partial<Preferences>) => {
     if (resetting.current) { resetting.current = false; setSyncReady(true); }
     setPrefs((p) => {
       const next = { ...p, ...patch };
-      return { ...next, selected: eligibleExerciseIds(next.selected, next.environment) };
+      return { ...next, selected: eligibleExerciseIds(next.selected, next.environment, next.workoutPreference) };
     });
   };
-  const begin = () => {
-    setQueue(generateWorkout(eligibleExerciseIds(prefs.selected, prefs.environment), prefs.level, prefs.baselines, Math.random, history));
+  const begin = (scheduledId?: string) => {
+    setQueue(generateWorkout(eligibleExerciseIds(prefs.selected, prefs.environment, prefs.workoutPreference), prefs.level, prefs.baselines, scheduledId ? seededRandom(scheduledId + (prefs.trainingPlan?.seed ?? 1)) : Math.random, history));
     setIndex(0);
+    setSessionEnded(false);
     timer.reset();
   };
   const saveHistory = async (entry: History) => {
-    setHistory((h) => [entry, ...h]);
     if (user) {
       const { error } = await supabase
         .from("workout_sessions")
-        .insert({
+        .upsert({
           id: entry.id,
           user_id: user.id,
           completed_sets: JSON.parse(JSON.stringify(entry.queue)) as NonNullable<Json>,
@@ -208,17 +239,17 @@ function useStore() {
           volume_kg: entry.volume,
           created_at: entry.date,
         });
-      if (error)
-        toast.error(
-          "Workout finished, but cloud saving failed. Keep this screen open and try again.",
-        );
+      if (error) { toast.error("Workout finished, but saving failed. Keep this screen open and try again."); return false; }
     } else {
       try {
         await saveGuestHistory(entry, prefs);
       } catch {
-        toast.error("Workout finished, but cloud saving failed. Keep this screen open and try again.");
+        toast.error("Workout finished, but saving failed. Keep this screen open and try again.");
+        return false;
       }
     }
+    setHistory(h => [entry, ...h.filter(existing=>existing.id!==entry.id)]);
+    return true;
   };
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -230,6 +261,7 @@ function useStore() {
     setHistory([]);
     setQueue([]);
     setIndex(0);
+    setSessionEnded(false);
     timer.reset();
     clearGuestCredential();
     toast.success("Signed out");
@@ -244,6 +276,7 @@ function useStore() {
       setPrefs(defaults);
       setHistory([]);
       setQueue([]);
+      setSessionEnded(false);
       setIndex(0);
       setEditing(false);
       setEditReturnTo("/settings");
@@ -266,6 +299,8 @@ function useStore() {
     history,
     queue,
     setQueue,
+    sessionEnded,
+    setSessionEnded,
     index,
     setIndex,
     begin,

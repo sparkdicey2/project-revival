@@ -15,6 +15,7 @@ import { Route as EnvironmentRouteImport } from './routes/environment'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as SaveRouteImport } from './routes/save'
+import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as SelectRouteImport } from './routes/select'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WorkoutsRouteImport } from './routes/workouts'
@@ -49,6 +50,11 @@ const SaveRoute = SaveRouteImport.update({
   path: '/save',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SelectRoute = SelectRouteImport.update({
   id: '/select',
   path: '/select',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
+  '/schedule': typeof ScheduleRoute
   '/select': typeof SelectRoute
   '/settings': typeof SettingsRoute
   '/workouts': typeof WorkoutsRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
+  '/schedule': typeof ScheduleRoute
   '/select': typeof SelectRoute
   '/settings': typeof SettingsRoute
   '/workouts': typeof WorkoutsRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/home': typeof HomeRoute
   '/progress': typeof ProgressRoute
   '/save': typeof SaveRoute
+  '/schedule': typeof ScheduleRoute
   '/select': typeof SelectRoute
   '/settings': typeof SettingsRoute
   '/workouts': typeof WorkoutsRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/progress'
     | '/save'
+    | '/schedule'
     | '/select'
     | '/settings'
     | '/workouts'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/progress'
     | '/save'
+    | '/schedule'
     | '/select'
     | '/settings'
     | '/workouts'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/progress'
     | '/save'
+    | '/schedule'
     | '/select'
     | '/settings'
     | '/workouts'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   HomeRoute: typeof HomeRoute
   ProgressRoute: typeof ProgressRoute
   SaveRoute: typeof SaveRoute
+  ScheduleRoute: typeof ScheduleRoute
   SelectRoute: typeof SelectRoute
   SettingsRoute: typeof SettingsRoute
   WorkoutsRoute: typeof WorkoutsRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SaveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedule': {
+      id: '/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/select': {
       id: '/select'
       path: '/select'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   HomeRoute: HomeRoute,
   ProgressRoute: ProgressRoute,
   SaveRoute: SaveRoute,
+  ScheduleRoute: ScheduleRoute,
   SelectRoute: SelectRoute,
   SettingsRoute: SettingsRoute,
   WorkoutsRoute: WorkoutsRoute,

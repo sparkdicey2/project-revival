@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { FitFlowProvider } from "@/store/useFitFlowStore";
 import { Toaster } from "sonner";
+import { mediaUrl } from "@/lib/mediaUrl";
 import appIcon from "@/assets/icon-192.png.asset.json";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -108,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.json" },
-      { rel: "apple-touch-icon", href: appIcon.url },
+      { rel: "apple-touch-icon", href: mediaUrl(appIcon.url) },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

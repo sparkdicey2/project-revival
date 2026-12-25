@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -54,6 +54,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/mediaUrl";
+import { workoutSound, unlockWorkoutAudio } from "@/lib/workoutSound";
+import { WorkoutCalendar } from "@/components/workout-calendar";
+import { SessionConfetti } from "@/components/session-confetti";
 import athlete from "@/assets/athlete.asset.json";
 export function Brand() {
   return (
@@ -137,7 +141,7 @@ export function Welcome() {
         <Brand />
         <div className="welcome-art">
           <div className="welcome-orbit" />
-          <img src={athlete.url} width={260} height={209} alt="" fetchPriority="high" />
+          <img src={mediaUrl(athlete.url)} width={260} height={209} alt="" fetchPriority="high" />
         </div>
         <div className="welcome-copy">
           <h1>Welcome</h1>
@@ -197,10 +201,14 @@ function EnvironmentFilters() {
     </div>
   );
 }
+function WorkoutPreferenceFilter() {
+  const {prefs,update} = useFitFlowStore();
+  return <div className="environment-filter"><span className="section-label">WORKOUT PREFERENCE</span><div className="segments" role="group" aria-label="Workout preference">{(['male','female','neutral'] as const).map(value=><button key={value} aria-pressed={(prefs.workoutPreference??'neutral')===value} className={(prefs.workoutPreference??'neutral')===value?'active':''} onClick={()=>update({workoutPreference:value})}>{value[0]?.toUpperCase()}{value.slice(1)}</button>)}</div><p>Preference groups, not ability limits. Neutral shows every exercise. Changing this removes selections outside the group.</p></div>;
+}
 export function SelectWorkouts() {
   const { prefs, update, editing, editReturnTo } = useFitFlowStore();
   const navigate = useNavigate();
-  const available = availableExercises(prefs.environment);
+  const available = availableExercises(prefs.environment, prefs.workoutPreference);
   const selectedCount = available.filter((e) => prefs.selected.includes(e.id)).length;
   return (
     <Page>
@@ -210,6 +218,7 @@ export function SelectWorkouts() {
         back={editing ? editReturnTo : "/environment"}
       />
       <EnvironmentFilters />
+      {editing && <WorkoutPreferenceFilter />}
       <div className="selection-meta">
         <label className="select-all">
           <Checkbox className="select-all-circle" aria-label="Select all available workouts"
@@ -220,7 +229,7 @@ export function SelectWorkouts() {
         <span>{prefs.selected.length} selected</span>
       </div>
       <div className="exercise-grid">
-        {availableExercises(prefs.environment).map((e) => {
+        {availableExercises(prefs.environment, prefs.workoutPreference).map((e) => {
           const selected = prefs.selected.includes(e.id);
           return (
             <button
@@ -404,7 +413,7 @@ export function Baselines() {
               else setQueue([]);
               toast.success("Workout preferences updated");
               void navigate({ to: editReturnTo });
-            } else void navigate({ to: "/save" });
+            } else void navigate({ to: "/schedule" });
           }}
         >
           {editing && editReturnTo === "/home" ? "Start new session" : "Save & Continue"} <ArrowRight size={19} />
@@ -562,7 +571,7 @@ export function SaveProfile() {
             if (result.error) setError(result.error.message);
           } catch { setError("Could not start Google sign-in. Your device progress is unchanged; please try again."); }
           finally { setBusy(false); }
-        }}>Continue with Google</button>
+        }}><svg className="google-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11a9.4 9.4 0 0 1-4.08 6.18v5.14h6.61c3.87-3.56 6.08-8.81 6.08-14.82Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.82 13.53-4.72l-6.61-5.14c-1.83 1.23-4.18 1.97-6.92 1.97-5.32 0-9.84-3.59-11.46-8.42H5.71v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.54 27.69A12 12 0 0 1 12 24c0-1.28.18-2.52.54-3.69v-5.3H5.71A20 20 0 0 0 4 24c0 3.23.77 6.29 1.71 8.99l6.83-5.3Z"/><path fill="#EA4335" d="M24 11.89c3 0 5.68 1.03 7.8 3.06l5.85-5.85A19.56 19.56 0 0 0 24 4 20 20 0 0 0 5.71 15.01l6.83 5.3C14.16 15.48 18.68 11.89 24 11.89Z"/></svg>Continue with Google</button>
         <div className="guest-divider"><span>or start without an account</span></div>
         <button
           className="secondary-button"
@@ -584,7 +593,7 @@ export function SaveProfile() {
     </Page>
   );
 }
-function AppHeader() {
+function AppHeader({hideProfile = false}: {hideProfile?: boolean}) {
   const { prefs } = useFitFlowStore();
   const full = useFullscreen();
   return (
@@ -598,7 +607,7 @@ function AppHeader() {
         >
           {full.isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
         </button>
-        <Link to="/settings" className="profile-button" aria-label="Your profile">
+        {!hideProfile && <Link to="/settings" className="profile-button" aria-label="Your profile">
           {prefs.avatar.startsWith("https://") ? (
             <img src={prefs.avatar} alt="Your avatar" />
           ) : prefs.avatar === "💪" ? (
@@ -606,7 +615,7 @@ function AppHeader() {
           ) : (
             <span>{prefs.avatar}</span>
           )}
-        </Link>
+        </Link>}
       </div>
     </header>
   );
@@ -621,7 +630,29 @@ export function Home() {
   const [no, setNo] = useState(false);
   const [actual, setActual] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const finished = queue.length > 0 && queue.every((set) => set.completedReps !== null);
+  const finished = store.sessionEnded || (queue.length > 0 && queue.every((set) => set.completedReps !== null));
+  const [exhausted,setExhausted] = useState(false);
+  const [celebrating,setCelebrating] = useState(false);
+  const [retryEntry,setRetryEntry] = useState<import('@/store/useFitFlowStore').History>();
+  const scrollOnStart = useRef(false);
+  const demoRef = useRef<HTMLDivElement>(null);
+  const readyPrevious = useRef<number | null>(null);
+  useEffect(()=>{
+    if(scrollOnStart.current && queue.length && !finished){
+      scrollOnStart.current=false;
+      const frame = requestAnimationFrame(()=>demoRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}));
+      return ()=>cancelAnimationFrame(frame);
+    }
+    return undefined;
+  },[queue,finished]);
+  useEffect(()=>{
+    if(prefs.soundEnabled !== false && timer.running && timer.ready !== readyPrevious.current){
+      if(timer.ready !== null && timer.ready <= 3) workoutSound('countdown');
+      else if(timer.ready === null && readyPrevious.current === 1) workoutSound('go');
+    }
+    readyPrevious.current=timer.ready;
+  },[timer.ready,timer.running,prefs.soundEnabled]);
+  const celebrate = () => {setCelebrating(true); if(prefs.soundEnabled !== false) workoutSound('complete');};
   const [saving, setSaving] = useState(false);
   const current = queue[index];
   const exercise = getExercise(current?.exerciseId ?? "pushup");
@@ -634,12 +665,13 @@ export function Home() {
       0,
     ) + calculateKcal(timer.seconds, exercise.met, prefs.bodyMass);
   const progress = queue.length ? Math.round((completed / queue.length) * 100) : 0;
-  const finish = async (reps: number) => {
+  const finish = async (reps: number, early = false) => {
     if (!current || saving) return;
     setSaving(true);
     const next = completeSet(queue, index, reps, timer.seconds);
     setQueue(next);
     setPrompt(false);
+    setExhausted(false);
     setNo(false);
     setActual("");
     timer.reset();
@@ -651,19 +683,21 @@ export function Home() {
         `Updated next ${exercise.name} set to ${next.find((s, i) => i > index && s.exerciseId === current.exerciseId)?.targetReps} reps`,
       );
     }
-    if (index + 1 < queue.length) {
+    if (!early && index + 1 < queue.length) {
       setIndex(index + 1);
       setTimeout(() => timer.play(), 0);
     } else {
-      await saveHistory({
+      store.setSessionEnded(true);
+      const entry = {
         id: crypto.randomUUID(),
         date: new Date().toISOString(),
         queue: next,
         duration,
         kcal,
         volume: workoutVolume(next),
-      });
-      toast.success("Workout complete. You showed up!");
+      };
+      if (await saveHistory(entry)) { celebrate(); toast.success(early ? "Workout saved. Rest and recover." : "Workout complete. You showed up!"); }
+      else setRetryEntry(entry);
     }
     setSaving(false);
   };
@@ -672,7 +706,7 @@ export function Home() {
     <Page nav>
       <AppHeader />
       <section className="greeting">
-        <img src={athlete.url} alt="" />
+        <img src={mediaUrl(athlete.url)} alt="" />
         <h1>
           Good {hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"}
           {prefs.displayName ? `, ${prefs.displayName.split(" ")[0]}` : ","}
@@ -719,10 +753,12 @@ export function Home() {
           <Dumbbell size={40} />
           <h2>Your journey starts here</h2>
           <p>Your exercises, reps, and weights are ready. Start when you’re ready.</p>
-          <button className="primary" onClick={begin}>Begin Workout <ArrowRight size={18} /></button>
+          <button className="primary" onClick={()=>{scrollOnStart.current=true;setCelebrating(false);begin();}}>Begin Workout <ArrowRight size={18} /></button>
         </div>
       ) : finished ? (
         <div className="card finish-card">
+          {celebrating && <SessionConfetti />}
+          {retryEntry && <><p role="alert">Your session has not been saved yet. Keep this page open and retry.</p><button className="primary" disabled={saving} onClick={async()=>{setSaving(true);if(await saveHistory(retryEntry)){setRetryEntry(undefined);celebrate();}setSaving(false);}}>Retry saving workout</button></>}
           <Trophy size={52} />
           <span className="eyebrow">SESSION COMPLETE</span>
           <h2>Stronger than yesterday.</h2>
@@ -731,7 +767,10 @@ export function Home() {
           </p>
           <button
             className="primary"
+            disabled={!!retryEntry || saving}
             onClick={() => {
+              setCelebrating(false);
+              scrollOnStart.current=true;
               begin();
               timer.reset();
             }}
@@ -789,7 +828,7 @@ export function Home() {
                 </small>
               </div>
             </div>
-            <div className="demo-media">
+            <div className="demo-media" ref={demoRef}>
               <ExerciseDemo
                 key={exercise.id}
                 exercise={exercise}
@@ -845,16 +884,17 @@ export function Home() {
             <button
               className="play-control"
               disabled={current?.completedReps !== null}
-              aria-label={timer.running ? "Pause workout" : "Start workout"}
+              aria-label={timer.running ? "Pause workout" : playbackStarted ? "Resume workout" : "Start workout"}
               onClick={() => {
                 if (timer.running) timer.pause();
                 else {
+                  if(prefs.soundEnabled !== false) unlockWorkoutAudio();
                   void full.enter();
                   timer.play();
                 }
               }}
             >
-              {timer.running ? (
+              {!playbackStarted ? <strong>Start</strong> : timer.running ? (
                 <Pause size={29} fill="currentColor" />
               ) : (
                 <Play size={29} fill="currentColor" />
@@ -952,8 +992,10 @@ export function Home() {
               </button>
             </>
           )}
+          <button className="danger-button" disabled={saving} onClick={()=>{setPrompt(false);setActual(actual||'0');setExhausted(true);}}>I’m exhausted. Finish and save workout here.</button>
         </DialogContent>
       </Dialog>
+      <Dialog open={exhausted} onOpenChange={setExhausted}><DialogContent className="fit-dialog"><DialogTitle>Finish and save your workout here?</DialogTitle><DialogDescription>Your completed sets will be saved. Enter the reps you managed in this set; remaining sets stay marked not attempted.</DialogDescription><label className="actual-reps-label">Completed reps in this set<input aria-label="Completed reps in this set" type="number" min="0" max="100" value={actual} onChange={e=>setActual(e.target.value)} /></label><button className="primary" disabled={saving || !actual.trim() || !Number.isFinite(Number(actual)) || Number(actual)<0 || Number(actual)>100} onClick={()=>void finish(Number(actual),true)}>Yes, finish and save</button><button className="secondary-button" disabled={saving} onClick={()=>{setExhausted(false);setPrompt(true);}}>No, keep going</button></DialogContent></Dialog>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className="fit-dialog expanded-demo">
           <DialogTitle>{exercise.name}</DialogTitle>
@@ -1090,6 +1132,7 @@ export function Progress() {
           <span>Time invested</span>
         </div>
       </div>
+      <WorkoutCalendar history={history} />
       <div className="section-title">
         <h2>Workout history</h2>
         <span>Recent sessions</span>
@@ -1108,12 +1151,13 @@ export function Progress() {
                   year: "numeric",
                 })}
               </h3>
+              <p>{new Date(h.date).toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'})}</p>
               <p>
                 {h.queue.filter((s) => s.completedReps !== null).length} sets ·{" "}
                 {formatTime(h.duration)} · {Math.round(h.kcal)} kcal
               </p>
             </div>
-            <span className="mint-pill">Complete</span>
+            <span className="mint-pill">{h.queue.some(s=>s.completedReps===null)?"Finished early":"Complete"}</span>
           </div>
         ))
       ) : (
@@ -1140,7 +1184,7 @@ export function Settings() {
   const [deleting, setDeleting] = useState(false);
   return (
     <Page nav>
-      <AppHeader />
+      <AppHeader hideProfile />
       <div className="tab-heading">
         <span className="eyebrow">MAKE FITFLOW YOURS</span>
         <h1>Settings</h1>
@@ -1184,6 +1228,7 @@ export function Settings() {
       </section>
       <section className="settings-section">
         <h2>WORKOUT PREFERENCES</h2>
+        <WorkoutPreferenceFilter />
         <div className="card settings-card">
           <button
             className="settings-row"
@@ -1209,6 +1254,8 @@ export function Settings() {
             <span><strong>Where you train</strong><small>{workoutEnvironments.find((o) => o.id === (prefs.environment ?? "both"))?.label} · Home, gym or both</small></span>
             <ChevronRight size={18} />
           </Link>
+          <div className="settings-divider" />
+          <Link className="settings-row" to="/schedule" onClick={()=>{setEditing(true);setEditReturnTo('/settings');}}><Timer size={22}/><span><strong>Workout days & reminders</strong><small>{prefs.trainingPlan?.days??3} days per week · Plan your rhythm</small></span><ChevronRight size={18}/></Link>
           <div className="settings-divider" />
           <div className="strength-setting">
             <strong>Strength level</strong>
@@ -1264,6 +1311,8 @@ export function Settings() {
               onCheckedChange={(checked) => update({ theme: checked ? "dark" : "light" })}
             />
           </div>
+          <div className="settings-divider" />
+          <label className="settings-row"><Timer size={22}/><span><strong>Workout sounds</strong><small>Countdown and session completion</small></span><Switch aria-label="Workout sounds" checked={prefs.soundEnabled!==false} onCheckedChange={checked=>{if(checked)unlockWorkoutAudio();update({soundEnabled:checked});}}/></label>
           <div className="settings-divider" />
           <button className="settings-row" onClick={() => void full.toggle()}>
             <Maximize size={21} />
@@ -1342,7 +1391,7 @@ export function Settings() {
       </Dialog>
       <div className="settings-footer">
         <Brand />
-        <span>Version 1.0 · Made for your momentum</span>
+        <span>Version 1.1 · Made for your momentum</span>
       </div>
     </Page>
   );
