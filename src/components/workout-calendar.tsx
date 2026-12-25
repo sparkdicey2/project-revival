@@ -10,7 +10,7 @@ export function WorkoutCalendar({history}: {history: History[]}) {
   const sessions = selected ? history.filter(h => localDay(new Date(h.date)) === localDay(selected)) : [];
   return <section className="card workout-calendar">
     <h2>Workout calendar</h2><p>Marked days have saved sessions. Select a day to see every set.</p>
-    <Calendar mode="single" selected={selected} onSelect={setSelected} defaultMonth={history[0] ? new Date(history[0].date) : undefined}
+    <Calendar mode="single" selected={selected} onSelect={setSelected} {...(history[0] ? {defaultMonth:new Date(history[0].date)} : {})}
       modifiers={{trained: history.map(h=>new Date(h.date))}} modifiersClassNames={{trained:'trained-day'}} />
     <Dialog open={!!selected} onOpenChange={open=>{if(!open)setSelected(undefined);}}>
       <DialogContent className="fit-dialog session-detail">

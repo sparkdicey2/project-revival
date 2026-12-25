@@ -116,7 +116,7 @@ export function Heading({
 }: {
   title: string;
   subtitle: string;
-  back: "/" | "/select" | "/home" | "/settings" | "/environment";
+  back: "/" | "/select" | "/home" | "/settings" | "/environment" | "/baseline";
 }) {
   return (
     <header className="screen-heading">
