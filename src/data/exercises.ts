@@ -54,9 +54,10 @@ export interface Exercise {
   gifUrl: string | null;
   fallbackImageUrl: string;
 }
-const definitions = [
+const definitions: Omit<Exercise, "posterUrl" | "gifUrl" | "fallbackImageUrl">[] = [
   {
     id: "press",
+    audiences: ["male"],
     name: "Barbell Overhead Press",
     equipment: "barbell",
     weight: 30,
@@ -68,6 +69,7 @@ const definitions = [
   },
   {
     id: "incline",
+    audiences: ["male"],
     name: "Incline Barbell Bench Press",
     equipment: "barbell",
     weight: 40,
@@ -79,6 +81,7 @@ const definitions = [
   },
   {
     id: "skull",
+    audiences: ["male", "female"],
     name: "Barbell Skull Crushers",
     equipment: "barbell",
     weight: 20,
@@ -90,6 +93,7 @@ const definitions = [
   },
   {
     id: "extension",
+    audiences: ["male", "female"],
     name: "Seated Overhead Dumbbell Extension",
     equipment: "dumbbell",
     weight: 12,
@@ -101,6 +105,7 @@ const definitions = [
   },
   {
     id: "row",
+    audiences: ["male", "female"],
     name: "Single-Arm Dumbbell Row",
     equipment: "dumbbell",
     weight: 16,
@@ -112,6 +117,7 @@ const definitions = [
   },
   {
     id: "landmine",
+    audiences: ["male"],
     name: "Landmine / T-Bar Row",
     equipment: "landmine",
     weight: 35,
@@ -123,6 +129,7 @@ const definitions = [
   },
   {
     id: "pushup",
+    audiences: ["male", "female"],
     name: "Push-Ups",
     equipment: "bodyweight",
     weight: 0,
@@ -137,8 +144,6 @@ export const exercises: Exercise[] = definitions.map((exercise) => {
   const media = exerciseMedia[exercise.id];
   return {
     ...exercise,
-    // Preference tags, not capability or safety restrictions.
-    audiences: ["pushup", "row", "extension", "skull"].includes(exercise.id) ? ["male", "female"] : ["male"],
     equipment: exercise.equipment as Equipment,
     fallbackImageUrl: exercise.image,
     image: media?.posterUrl ?? exercise.image,

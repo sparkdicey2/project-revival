@@ -667,6 +667,7 @@ export function Home() {
   const progress = queue.length ? Math.round((completed / queue.length) * 100) : 0;
   const finish = async (reps: number, early = false) => {
     if (!current || saving) return;
+    if(prefs.soundEnabled !== false) unlockWorkoutAudio();
     setSaving(true);
     const next = completeSet(queue, index, reps, timer.seconds);
     setQueue(next);
@@ -995,7 +996,7 @@ export function Home() {
           <button className="danger-button" disabled={saving} onClick={()=>{setPrompt(false);setActual(actual||'0');setExhausted(true);}}>I’m exhausted. Finish and save workout here.</button>
         </DialogContent>
       </Dialog>
-      <Dialog open={exhausted} onOpenChange={setExhausted}><DialogContent className="fit-dialog"><DialogTitle>Finish and save your workout here?</DialogTitle><DialogDescription>Your completed sets will be saved. Enter the reps you managed in this set; remaining sets stay marked not attempted.</DialogDescription><label className="actual-reps-label">Completed reps in this set<input aria-label="Completed reps in this set" type="number" min="0" max="100" value={actual} onChange={e=>setActual(e.target.value)} /></label><button className="primary" disabled={saving || !actual.trim() || !Number.isFinite(Number(actual)) || Number(actual)<0 || Number(actual)>100} onClick={()=>void finish(Number(actual),true)}>Yes, finish and save</button><button className="secondary-button" disabled={saving} onClick={()=>{setExhausted(false);setPrompt(true);}}>No, keep going</button></DialogContent></Dialog>
+      <Dialog open={exhausted} onOpenChange={setExhausted}><DialogContent className="fit-dialog"><DialogTitle>Finish and save your workout here?</DialogTitle><DialogDescription>Your completed sets will be saved. Enter the reps you managed in this set; remaining sets stay marked not attempted.</DialogDescription><label className="actual-reps-label">Completed reps in this set<input aria-label="Completed reps in this set" type="number" min="0" max="100" value={actual} onChange={e=>setActual(e.target.value)} /></label><button className="primary" disabled={saving || !actual.trim() || !Number.isFinite(Number(actual)) || Number(actual)<0 || Number(actual)>100} onClick={()=>void finish(Number(actual),true)}>Yes, finish and save</button><button className="secondary-button confirm-no" disabled={saving} onClick={()=>{setExhausted(false);setPrompt(true);}}>No, keep going</button></DialogContent></Dialog>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className="fit-dialog expanded-demo">
           <DialogTitle>{exercise.name}</DialogTitle>

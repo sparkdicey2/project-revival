@@ -126,7 +126,7 @@ describe('Early finish and actual rep logs', () => {
   expect(store.current.setSessionEnded).toHaveBeenCalledWith(true);
  });
  it('cancelling early finish leaves workout data unchanged', () => {
-  store.current = {prefs:{selected:['pushup'],displayName:'',avatar:'💪',bodyMass:70},hydrated:true,queue:[{id:'1',exerciseId:'pushup',setNumber:1,targetReps:15,completedReps:null,weight:0,seconds:0}],index:0,timer:{hasStarted:true,seconds:0,pause:vi.fn()},setQueue:vi.fn(),saveHistory:vi.fn()};
+  store.current = {prefs:{selected:['pushup'],displayName:'',avatar:'💪',bodyMass:70},hydrated:true,queue:[{id:'1',exerciseId:'pushup',setNumber:1,targetReps:15,completedReps:null,weight:0,seconds:0}],index:0,timer:{hasStarted:true,seconds:0,ready:null,pause:vi.fn()},setQueue:vi.fn(),saveHistory:vi.fn()};
   render(<Home />);
   fireEvent.click(screen.getByRole('button',{name:'Finish Next'}));
   fireEvent.click(screen.getByRole('button',{name:'I’m exhausted. Finish and save workout here.'}));

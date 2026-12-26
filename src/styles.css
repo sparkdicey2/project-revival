@@ -40,6 +40,7 @@
   --accent: oklch(0.946 0.06 163);
   --border: oklch(0.928 0.015 247);
   --destructive: oklch(0.6 0.2 25);
+  --destructive-foreground: oklch(1 0 0);
   --mint: oklch(0.91 0.09 162);
   --mint-text: oklch(0.46 0.115 160);
   --flame: oklch(0.75 0.17 60);
@@ -1855,7 +1856,7 @@ svg {
 .demo-media { scroll-margin-top: 12px; }
 .danger-button { width:100%; border-radius:16px; padding:14px 18px; background:var(--destructive); color:var(--destructive-foreground); font:inherit; font-size:13px; font-weight:650; }
 .no-button { background:var(--secondary); color:var(--foreground); }
-.workout-calendar { margin:20px 0; }
+.workout-calendar { margin:20px 0; padding:20px; }
 .workout-calendar h2, .plan-card h2 { font-size:18px; font-weight:700; margin-bottom:8px; }
 .workout-calendar > p, .plan-card p { color:var(--muted-foreground); font-size:12px; line-height:1.6; margin-bottom:14px; }
 .workout-calendar [data-slot="calendar"] { margin:auto; max-width:100%; }
@@ -1867,7 +1868,7 @@ svg {
 .set-record { display:flex; flex-direction:column; gap:5px; text-align:left; padding:12px; border-radius:12px; background:var(--secondary); margin:8px 0; }
 .set-record strong { font-size:13px; }
 .set-record span { font-size:12px; color:var(--muted-foreground); }
-.plan-card { margin:18px 0; }
+.plan-card { margin:18px 0; padding:20px; }
 .plan-card h2 { display:flex; align-items:center; gap:8px; }
 .plan-card h3 { font-size:14px; margin:18px 0 8px; }
 .day-count { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
@@ -1896,3 +1897,5 @@ svg {
 .session-confetti i:nth-child(3n+1) { background:var(--muted-foreground); }
 @keyframes confetti-fall { to { top:100%; rotate:450deg; opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .session-confetti { display:none; } }
+
+.fit-dialog .secondary-button.confirm-no { background:var(--secondary); color:var(--foreground); border:0; }
