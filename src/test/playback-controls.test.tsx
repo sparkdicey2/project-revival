@@ -1,6 +1,6 @@
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Home, Baselines, SelectWorkouts, Settings, SaveProfile } from '@/components/fitflow';
+import { Home, Baselines, SelectWorkouts, Settings, SaveProfile, Progress } from '@/components/fitflow';
 const { store, navigate, google, savePrefs } = vi.hoisted(() => ({ store: { current: {} as any }, navigate: vi.fn(), google: vi.fn(), savePrefs: vi.fn() }));
 vi.mock('@/store/useFitFlowStore', () => ({ useFitFlowStore: () => store.current }));
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children, to, onClick }: any) => <a href={to} onClick={(event) => { event.preventDefault(); onClick?.(event); }}>{children}</a>, useNavigate: () => navigate, useRouterState: () => '/home' }));
@@ -103,5 +103,34 @@ describe('Google sign-in', () => {
   await waitFor(() => expect(google).toHaveBeenCalledWith('google',{redirect_uri:window.location.origin}));
   expect(savePrefs).toHaveBeenCalledWith({...store.current.prefs,onboarded:true});
   expect(savePrefs.mock.invocationCallOrder[0]).toBeLessThan(google.mock.invocationCallOrder[0]!);
+ });
+});
+
+describe('Early finish and actual rep logs', () => {
+ it('asks for actual reps and saves remaining sets as unattempted', async () => {
+  store.current = {
+   prefs:{selected:['pushup'],level:'Intermediate',displayName:'',avatar:'💪',bodyMass:70,soundEnabled:false},
+   hydrated:true,queue:[1,2,3].map(n=>({id:String(n),exerciseId:'pushup',setNumber:n,targetReps:15,weight:0,seconds:0,completedReps:null})),
+   index:0,timer:{hasStarted:true,running:false,seconds:12,ready:null,pause:vi.fn(),reset:vi.fn()},setQueue:vi.fn(),setIndex:vi.fn(),saveHistory:vi.fn().mockResolvedValue(true),setSessionEnded:vi.fn(),
+  };
+  render(<Home />);
+  fireEvent.click(screen.getByRole('button',{name:'Done Next'}));
+  fireEvent.click(screen.getByRole('button',{name:'I’m exhausted. Finish and save workout here.'}));
+  fireEvent.change(screen.getByLabelText('Completed reps in this set'),{target:{value:'7'}});
+  fireEvent.click(screen.getByRole('button',{name:'Yes, finish and save'}));
+  await waitFor(()=>expect(store.current.saveHistory).toHaveBeenCalledOnce());
+  const saved = store.current.saveHistory.mock.calls[0][0];
+  expect(saved.queue[0].completedReps).toBe(7);
+  expect(saved.queue[1].completedReps).toBeNull();
+  expect(saved.duration).toBe(12);
+  expect(store.current.setSessionEnded).toHaveBeenCalledWith(true);
+ });
+ it('cancelling early finish leaves workout data unchanged', () => {
+  store.current = {prefs:{selected:['pushup'],displayName:'',avatar:'💪',bodyMass:70},hydrated:true,queue:[{id:'1',exerciseId:'pushup',setNumber:1,targetReps:15,completedReps:null,weight:0,seconds:0}],index:0,timer:{hasStarted:true,seconds:0,pause:vi.fn()},setQueue:vi.fn(),saveHistory:vi.fn()};
+  render(<Home />);
+  fireEvent.click(screen.getByRole('button',{name:'Finish Next'}));
+  fireEvent.click(screen.getByRole('button',{name:'I’m exhausted. Finish and save workout here.'}));
+  fireEvent.click(screen.getByRole('button',{name:'No, keep going'}));
+  expect(store.current.setQueue).not.toHaveBeenCalled();expect(store.current.saveHistory).not.toHaveBeenCalled();
  });
 });
